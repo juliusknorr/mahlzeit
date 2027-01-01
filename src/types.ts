@@ -34,6 +34,8 @@ export interface Dish {
 	title: string
 	/** One per line */
 	ingredients: string
+	/** Recipe page, else empty. Dishes saved by a version before recipes do not have it. */
+	url?: string
 	/** Id of the original dish, else empty */
 	leftoversOf: string
 	deleted: boolean

@@ -10,6 +10,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - "2 kg potatoes" is split into item and amount
 - Suggests what was bought before while typing, and has buttons for what is bought often
 - Suggests dishes planned before, with their ingredients
+- Takes title and ingredients from a recipe link, or from the [Cookbook](https://github.com/nextcloud/cookbook) app if it is installed. The link stays with the dish
 - The category is guessed (English and German) and remembered when you change it
 - Works without a connection: changes are kept on the device and sent later
 - Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same week plan and list
@@ -25,6 +26,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - iPhones send offline changes when the app is opened again, not in the background
 - Signing out of Nextcloud removes everything from the device, also changes that are not sent yet
 - Each account is in one household. Open items and the week plan come along when somebody who was alone accepts an invitation
+- Recipe links work with pages that carry recipe data for search engines, most do. Some sites refuse requests from servers, the link is kept then
 - The account search follows the sharing settings of the server
 
 ## Development
