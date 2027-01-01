@@ -12,6 +12,8 @@ export interface Item {
 	/** Dish the item was added for, else empty */
 	dishId: string
 	done: boolean
+	/** Chosen by hand, empty for the automatic one */
+	picture: string
 	createdAt: number
 	deleted: boolean
 }

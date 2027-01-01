@@ -109,7 +109,7 @@ describe('ingredientsToList', () => {
 
 	it('brings back known items without touching what was edited', () => {
 		const [first] = ingredientsToList({ id: 'd', ingredients }, [], categories)
-		const known = { id: first!.id, name: 'Tofu', amount: '', categoryId: '', dishId: 'd', done: true, createdAt: 1, deleted: true } satisfies Item
+		const known = { id: first!.id, name: 'Tofu', amount: '', categoryId: '', dishId: 'd', picture: '', done: true, createdAt: 1, deleted: true } satisfies Item
 		expect(ingredientsToList({ id: 'd', ingredients }, [known], categories)[0]).toEqual({ type: 'item', id: first!.id, fields: { done: false, deleted: false } })
 	})
 })

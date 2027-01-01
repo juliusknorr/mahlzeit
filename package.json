@@ -10,6 +10,7 @@
 		"e2e": "playwright test",
 		"l10n": "node scripts/l10n.mjs",
 		"lint": "eslint",
+		"pictures": "node scripts/pictures.mjs",
 		"test": "vitest run",
 		"typecheck": "vue-tsc",
 		"watch": "vite --mode development build --watch"
@@ -29,6 +30,8 @@
 		"vue": "^3.5.49"
 	},
 	"devDependencies": {
+		"@iconify-json/iconito": "^1.2.0",
+		"@iconify-json/noto": "^1.2.10",
 		"@nextcloud/browserslist-config": "^2.2.0",
 		"@nextcloud/eslint-config": "^9.1.0",
 		"@nextcloud/typings": "^1.10.0",
@@ -39,6 +42,7 @@
 		"@vue/tsconfig": "^0.9.1",
 		"eslint": "^10.17.0",
 		"fake-indexeddb": "^6.2.9",
+		"sharp": "^0.35.6",
 		"typescript": "^5.9.3",
 		"vite": "^7.3.8",
 		"vitest": "^5.1.2",

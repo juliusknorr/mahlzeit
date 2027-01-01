@@ -20,10 +20,10 @@ test('adds, ticks and clears items', async ({ page }) => {
 
 	await add(page, '2 kg potatoes')
 	await add(page, 'Milk')
-	await add(page, 'Screwdriver')
+	await add(page, 'Xylophone')
 	await expect(group(page, 'Fruit and vegetables')).toContainText('Potatoes 2 kg')
 	await expect(group(page, 'Dairy and eggs')).toContainText('Milk')
-	await expect(group(page, 'Other')).toContainText('Screwdriver')
+	await expect(group(page, 'Other')).toContainText('Xylophone')
 
 	await page.getByText('Milk', { exact: true }).click()
 	await expect(group(page, 'In the trolley (1)')).toContainText('Milk')

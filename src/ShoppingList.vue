@@ -9,6 +9,15 @@
 			<div class="list__actions">
 				<NcButton
 					variant="tertiary"
+					:aria-label="view === 'tiles' ? t('mahlzeit', 'Show as list') : t('mahlzeit', 'Show as tiles')"
+					:title="view === 'tiles' ? t('mahlzeit', 'Show as list') : t('mahlzeit', 'Show as tiles')"
+					@click="view = view === 'tiles' ? 'list' : 'tiles'">
+					<template #icon>
+						<NcIconSvgWrapper :path="view === 'tiles' ? mdiFormatListBulleted : mdiViewGridOutline" />
+					</template>
+				</NcButton>
+				<NcButton
+					variant="tertiary"
 					:aria-label="t('mahlzeit', 'Change store order')"
 					:title="t('mahlzeit', 'Change store order')"
 					@click="emit('open', 'order')">
@@ -35,18 +44,16 @@
 				<NcIconSvgWrapper :path="categoryIcon(group.id)" />
 				{{ group.name }}
 			</h3>
-			<ul>
-				<li v-for="item in group.items" :key="item.id" class="list__item">
-					<NcCheckboxRadioSwitch class="list__check" :modelValue="false" @update:modelValue="tick(item, true)">
-						<span class="list__emoji" aria-hidden="true">{{ itemEmoji(item.name) }}</span><span>{{ item.name }}</span> <span v-if="item.amount" class="list__amount">{{ item.amount }}</span>
-						<span v-if="dishTitle(item)" class="list__dish">{{ dishTitle(item) }}</span>
-					</NcCheckboxRadioSwitch>
-					<NcButton variant="tertiary" :aria-label="t('mahlzeit', 'Edit {name}', { name: item.name }, { escape: false })" @click="emit('open', item.id)">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiPencilOutline" />
-						</template>
-					</NcButton>
-				</li>
+			<ul :class="{ list__tiles: view === 'tiles' }">
+				<ListItem
+					v-for="item in group.items"
+					:key="item.id"
+					:item="item"
+					:chosen="pictures.get(item.name.toLowerCase())"
+					:dish="dishTitle(item)"
+					:tile="view === 'tiles'"
+					@tick="tick(item, true)"
+					@edit="emit('open', item.id)" />
 			</ul>
 		</section>
 
@@ -67,11 +74,13 @@
 				</NcButton>
 			</div>
 			<ul>
-				<li v-for="item in done" :key="item.id" class="list__item">
-					<NcCheckboxRadioSwitch class="list__check list__check--done" :modelValue="true" @update:modelValue="tick(item, false)">
-						<span class="list__emoji" aria-hidden="true">{{ itemEmoji(item.name) }}</span><span>{{ item.name }}</span> <span v-if="item.amount" class="list__amount">{{ item.amount }}</span>
-					</NcCheckboxRadioSwitch>
-				</li>
+				<ListItem
+					v-for="item in done"
+					:key="item.id"
+					:item="item"
+					:chosen="pictures.get(item.name.toLowerCase())"
+					:tile="false"
+					@tick="tick(item, false)" />
 			</ul>
 		</section>
 	</div>
@@ -81,19 +90,26 @@
 import type { Store } from './store.ts'
 import type { Item } from './types.ts'
 
-import { mdiAccountMultiple, mdiAccountPlusOutline, mdiCartOutline, mdiPencilOutline, mdiSort } from '@mdi/js'
+import { mdiAccountMultiple, mdiAccountPlusOutline, mdiCartOutline, mdiFormatListBulleted, mdiSort, mdiViewGridOutline } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import ListItem from './ListItem.vue'
 import QuickAdd from './QuickAdd.vue'
-import { categoryIcon, itemEmoji } from './icons.ts'
+import { categoryIcon } from './icons.ts'
+import { chosenPictures } from './pictures.ts'
+import { loadView, saveView } from './view.ts'
 
 const props = defineProps<{ store: Store, shared: boolean }>()
 /** Id of an item, "order" or "share" */
 const emit = defineEmits<{ open: [id: string] }>()
+
+const view = ref(loadView())
+watch(view, saveView)
+
+const pictures = computed(() => chosenPictures(props.store.allItems.value))
 
 const done = computed(() => props.store.items.value.filter((item) => item.done))
 const groups = computed(() => {
@@ -145,44 +161,9 @@ h3 {
 	font-weight: bold;
 }
 
-.list__item {
-	display: flex;
-	align-items: center;
-	min-height: 44px;
-}
-
-.list__check {
-	flex: 1;
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-
-.list__check :deep(.checkbox-content) {
-	max-width: none;
-	width: 100%;
-}
-
-.list__check--done {
-	text-decoration: line-through;
-	color: var(--color-text-maxcontrast);
-}
-
-.list__emoji {
-	display: inline-block;
-	width: 1.8em;
-	font-size: 1.1em;
-}
-
-.list__dish {
-	display: block;
-	/* Below the name, behind the emoji */
-	margin-inline-start: calc(var(--default-font-size) * 1.98);
-	font-size: 13px;
-	color: var(--color-text-maxcontrast);
-}
-
-.list__amount {
-	margin-inline-start: 6px;
-	color: var(--color-text-maxcontrast);
+.list__tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+	gap: 8px;
 }
 </style>

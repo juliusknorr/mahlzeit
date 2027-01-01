@@ -18,7 +18,9 @@ const WORDS: Record<string, string> = {
 		+ 'noodle,rice,lentil,chickpea,flour,sugar,salt,spice,cinnamon,baking powder,oil,olive oil,vinegar,mustard,soy sauce,stock,tomato paste,chopped tomatoes,coconut milk,sweetcorn,tuna,cereal,oats,honey,jam,peanut butter,chocolate,cookie,biscuit,crisps,nuts,almond,raisin,apple sauce,lasagne sheets',
 	frozen: 'eis,tiefkühl,tk,fischstäbchen,pizza,pommes,ice cream,frozen,fish fingers,fries',
 	drinks: 'wasser,sprudel,mineralwasser,saft,apfelsaft,orangensaft,schorle,limo,limonade,cola,fanta,sprite,bier,wein,sekt,kaffee,kaffeebohne,espresso,tee,kakao,sirup,water,juice,lemonade,beer,wine,coffee,coffee bean,tea,cocoa',
-	household: 'klopapier,toilettenpapier,küchenrolle,taschentuch,taschentücher,müllbeutel,müllsäcke,spülmittel,spülmaschinentabs,tabs,waschmittel,weichspüler,putzmittel,reiniger,schwamm,schwämme,alufolie,frischhaltefolie,backpapier,seife,shampoo,duschgel,zahnpasta,zahnbürste,deo,creme,sonnencreme,rasierer,windel,feuchttücher,pflaster,batterie,kerze,katzenfutter,hundefutter,katzenstreu,toilet paper,kitchen roll,tissues,bin bags,washing-up liquid,dishwasher tablets,detergent,cleaner,sponge,foil,baking paper,soap,shower gel,toothpaste,toothbrush,sunscreen,razor,nappies,diapers,plasters,battery,batteries,candle,cat food,dog food',
+	household: 'klopapier,toilettenpapier,küchenrolle,taschentuch,taschentücher,müllbeutel,müllsäcke,spülmittel,spülmaschinentabs,tabs,waschmittel,weichspüler,putzmittel,reiniger,schwamm,schwämme,alufolie,frischhaltefolie,backpapier,seife,shampoo,duschgel,zahnpasta,zahnbürste,deo,creme,sonnencreme,rasierer,windel,feuchttücher,pflaster,toilet paper,kitchen roll,tissues,bin bags,washing-up liquid,dishwasher tablets,detergent,cleaner,sponge,foil,baking paper,soap,shower gel,toothpaste,toothbrush,sunscreen,razor,nappies,diapers,plasters',
+	pets: 'katzenfutter,hundefutter,katzenstreu,vogelfutter,fischfutter,kaninchenfutter,hasenfutter,heu,leckerli,cat food,dog food,cat litter,bird food,birdseed,fish food,hay,dog treats',
+	home: 'batterie,akku,kerze,teelicht,teelichter,glühbirne,leuchtmittel,kabel,ladekabel,schraube,schraubenzieher,dübel,nagel,nägel,hammer,werkzeug,farbe,pinsel,blume,blumenstrauß,blumenerde,pflanze,dünger,geschenkpapier,briefumschlag,briefmarke,stift,heft,schere,klebeband,feuerzeug,streichholz,streichhölzer,grillkohle,socke,zeitung,battery,batteries,candle,tea light,light bulb,charger,cable,screw,screwdriver,nail,tools,paint,paintbrush,flower,flowers,potting soil,plant,wrapping paper,envelope,stamp,pen,pencil,notebook,scissors,tape,lighter,matches,charcoal,socks,newspaper',
 }
 const LIST = toWordList(WORDS)
 const IN_TINS = /\b(?:dosen?|glas|gläser|tins?|cans?|jars?)\b/iu
@@ -48,6 +50,10 @@ export function findCategory({ name, amount }: { name: string, amount: string },
 	let id = fromWords(name)
 	if (IN_TINS.test(amount) && (id === undefined || id === 'produce' || id === 'meat')) {
 		id = 'pantry'
+	}
+	// Lists from before these two existed
+	if ((id === 'pets' || id === 'home') && !inUse.has(id)) {
+		id = 'household'
 	}
 	return id !== undefined && inUse.has(id) ? id : ''
 }

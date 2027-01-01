@@ -9,6 +9,7 @@ Nextcloud 35 app. PHP 8.3, Vue 3 with TypeScript, `@nextcloud/vue`.
 - PHP tests need a Nextcloud with the app installed: as `www-data` in `<server>/apps/mahlzeit` run `php vendor/bin/phpunit -c tests/phpunit.xml`. `NEXTCLOUD_ROOT` if the app is mounted from elsewhere
 - Browser tests: `NEXTCLOUD_URL=... npm run e2e`, accounts `anna` (German) and `ben` with `Test-Pass-123`. `PRETTY_URLS=1` if the server has no `/index.php/` in its links. `.github/workflows/checks.yml` shows the whole setup
 - Real time with the real notify_push: `scripts/real-time.sh` (docker, not part of CI). Run it after changes to `src/live.ts` or `lib/Service/PushService.php`
+- Pictures: edit `src/pictureWords.ts`, then `npm run pictures` (writes `img/pictures.webp` and `src/pictures.json`, both are committed)
 - Package: `make package` from a clean checkout
 
 Do not claim a suite passes that could not run.
