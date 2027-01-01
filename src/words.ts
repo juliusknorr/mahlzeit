@@ -12,6 +12,9 @@ export function toWordList(words: Record<string, string>): WordList {
 	return Object.entries(words).flatMap(([value, list]) => list.split(',').map((word) => ({ value, word })))
 }
 
+// "Eggs, beaten" and "Flour (or starch)": what it is comes first, the rest is how to prepare or replace it
+const NOTES = /\(.*|,.*/u
+
 /**
  * Finds the word a name ends with: "Apfelsaft" is a juice and "Tomatenmark" is not a tomato.
  * In both languages the last word says what it is.
@@ -21,6 +24,10 @@ export function toWordList(words: Record<string, string>): WordList {
  */
 export function findWord(name: string, list: WordList): string | undefined {
 	const text = name.toLowerCase()
+	return findLast(text.replace(NOTES, ''), list) ?? findLast(text, list)
+}
+
+function findLast(text: string, list: WordList): string | undefined {
 	let best: { value: string, end: number, length: number } | undefined
 	for (const { value, word } of list) {
 		for (let start = text.indexOf(word); start !== -1; start = text.indexOf(word, start + 1)) {

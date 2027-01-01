@@ -6,19 +6,28 @@
 const UNITS = [
 	// Metric, also without a space: "500g"
 	'kg',
+	'kilogramm',
 	'g',
+	'gramm',
+	'grams?',
 	'mg',
 	'l',
+	'lit(?:er|res?|ers)',
 	'ml',
 	'cl',
 	'dl',
+	'cm',
 	// German
 	'el',
 	'tl',
-	'stk\\.?',
-	'stück',
-	'pck\\.?',
-	'pkg\\.?',
+	'esslöffel',
+	'teelöffel',
+	'msp',
+	'messerspitzen?',
+	'stk',
+	'stücke?',
+	'pck',
+	'pkg',
 	'packung(?:en)?',
 	'päckchen',
 	'dosen?',
@@ -26,6 +35,18 @@ const UNITS = [
 	'gläser',
 	'flaschen?',
 	'bund',
+	'stangen?',
+	'zweige?',
+	'stiele?',
+	'blatt',
+	'blätter',
+	'knollen?',
+	'kugeln?',
+	'tassen?',
+	'schalen?',
+	'handvoll',
+	'schuss',
+	'spritzer',
 	'becher',
 	'beutel',
 	'tüten?',
@@ -42,10 +63,22 @@ const UNITS = [
 	'würfel',
 	'tuben?',
 	// English
-	'tbsp',
-	'tsp',
+	'tbsps?',
+	'tsps?',
+	'tablespoons?',
+	'teaspoons?',
 	'cups?',
 	'oz',
+	'ounces?',
+	'pounds?',
+	'pints?',
+	'sticks?',
+	'sprigs?',
+	'stalks?',
+	'heads?',
+	'handfuls?',
+	'pinch(?:es)?',
+	'dash(?:es)?',
 	'lbs?',
 	'tins?',
 	'cans?',
@@ -61,8 +94,22 @@ const UNITS = [
 	'boxe?s?',
 	'rolls?',
 ].join('|')
-const NUMBER = '(?:\\d+(?:[.,/]\\d+)*\\s*[½¼¾]?|[½¼¾])'
-const AMOUNT = new RegExp(`^(${NUMBER}(?:\\s*[-–]\\s*${NUMBER})?(?:\\s*(?:${UNITS})(?=\\s)|\\s?x(?=\\s))?)\\s+(?:of\\s+)?(\\S.*)$`, 'iu')
+// Recipe pages write "Zehe(n)", "Zehe/n", "Pck." and "2 TL, gestr. Backpulver"
+const LEVEL = '(?:gestr(?:\\.|ichene?[rn]?)|geh(?:\\.|äufte?[rn]?)|heaped|level)'
+const SIZE = '(?:kleine?[rns]?|große?[rns]?|small|large)'
+const UNIT = `(?:(?:${LEVEL}|${SIZE})\\s+)?(?:${UNITS})(?:\\.|\\(\\p{L}{1,2}\\)|/\\p{L}{1,2})?(?:,?\\s${LEVEL})?(?=[\\s)])`
+const NUMBER = '(?:\\d+(?:[.,/⁄]\\d+)*(?:\\s+\\d+[/⁄]\\d+(?!\\d)|\\s*[½¼¾⅓⅔⅛])?|[½¼¾⅓⅔⅛])'
+const RANGE = `${NUMBER}(?:\\s*(?:[-–]|bis\\s|to\\s)\\s*${NUMBER})?`
+const MEASURE = `${RANGE}[\\s-]*${UNIT}`
+const AMOUNT = new RegExp('^('
+	+ '(?:(?:ca\\.?|circa|etwa|about)\\s+)?'
+	// "500 g", "2 x 400 g"
+	+ `${RANGE}(?:\\s?x(?=\\s)(?:\\s+${MEASURE})?|\\s*${UNIT})?`
+	// The same once more: "1 (14 oz) can", "1 lb / 500 g", "800 g / 28 oz can"
+	+ `(?:\\s*\\((?:à\\s+|ca\\.\\s+)?${MEASURE}\\)|\\s*/\\s*${MEASURE})?(?:\\s+${UNIT})?`
+	+ `|(?:eine?|an?)\\s+${UNIT}`
+	+ '|etwas|einige|ein paar|ein wenig|some|a few|n\\.\\s?B\\.|nach Belieben'
+	+ ')\\s+(?:of\\s+)?(\\S.*)$', 'iu')
 
 /**
  * "500 g flour" becomes name and amount. The amount stays text, nothing is ever calculated with it.

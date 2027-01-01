@@ -25,7 +25,7 @@
 		<ClassMustBeFinal errorLevel="suppress" />
 		<PropertyNotSetInConstructor errorLevel="suppress" />
 		<!-- TTransactional is a trait of the server, its internals are not in nextcloud/ocp -->
-		<UndefinedClass><errorLevel type="suppress"><directory name="vendor/nextcloud/ocp" /></errorLevel></UndefinedClass>
+		<UndefinedClass><errorLevel type="suppress"><directory name="vendor/nextcloud/ocp" /><!-- Guzzle comes with the server --><referencedClass name="GuzzleHttp\*" /></errorLevel></UndefinedClass>
 		<InvalidThrow><errorLevel type="suppress"><directory name="vendor/nextcloud/ocp" /></errorLevel></InvalidThrow>
 		<UndefinedFunction><errorLevel type="suppress"><directory name="vendor/nextcloud/ocp" /></errorLevel></UndefinedFunction>
 	</issueHandlers>
