@@ -34,6 +34,7 @@ class SyncService {
 		private IDBConnection $db,
 		private ITimeFactory $time,
 		private IL10N $l,
+		private PushService $push,
 	) {
 	}
 
@@ -58,6 +59,7 @@ class SyncService {
 					$this->apply($id, $revision, $change);
 				}
 			}, $this->db);
+			$this->push->householdChanged($id);
 		}
 
 		// Read the revision first: a change saved in between is then sent twice, never missed

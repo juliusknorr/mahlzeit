@@ -9,10 +9,11 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - The category is guessed (English and German) and remembered when you change it
 - Works without a connection: changes are kept on the device and sent later
 - Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same list
+- Changes show up on the other devices at once if the server has [notify_push](https://github.com/nextcloud/notify_push), otherwise within 20 seconds
 - Can be installed on the home screen of a phone
 - English and German
 
-Next: updates in real time, the week plan.
+Next: the week plan.
 
 ## Good to know
 

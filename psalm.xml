@@ -17,6 +17,9 @@
 	<extraFiles>
 		<directory name="vendor/nextcloud/ocp" />
 	</extraFiles>
+	<stubs>
+		<file name="tests/stubs/notify_push.php" />
+	</stubs>
 	<issueHandlers>
 		<MissingOverrideAttribute errorLevel="suppress" />
 		<ClassMustBeFinal errorLevel="suppress" />
