@@ -4,15 +4,16 @@
  */
 
 import type { Database } from './db.ts'
-import type { Base, Category, Change, Item, Queued, SyncResponse } from './types.ts'
+import type { Base, Category, Change, Dish, Item, Queued, SyncResponse } from './types.ts'
 
 import { computed, ref, shallowRef } from 'vue'
 import { emptyBase } from './db.ts'
 
 /** Also in lib/Controller/SyncController.php */
 const MAX_CHANGES = 200
-const NEW_ITEM: Item = { id: '', name: '', amount: '', categoryId: '', done: false, createdAt: 0, deleted: false }
+const NEW_ITEM: Item = { id: '', name: '', amount: '', categoryId: '', dishId: '', done: false, createdAt: 0, deleted: false }
 const NEW_CATEGORY: Category = { id: '', name: '', position: 0, deleted: false }
+const NEW_DISH: Dish = { id: '', day: '', position: 0, title: '', ingredients: '', leftoversOf: '', deleted: false }
 
 export type Status = 'ok' | 'offline' | 'signedOut' | 'error'
 
@@ -39,6 +40,7 @@ export function applyResponse(base: Base, response: SyncResponse): Base {
 		revision: response.revision,
 		items: { ...start.items, ...Object.fromEntries(response.items.map((item) => [item.id, item])) },
 		categories: { ...start.categories, ...Object.fromEntries(response.categories.map((category) => [category.id, category])) },
+		dishes: { ...start.dishes, ...Object.fromEntries((response.dishes ?? []).map((dish) => [dish.id, dish])) },
 	}
 }
 
@@ -48,17 +50,20 @@ export function applyResponse(base: Base, response: SyncResponse): Base {
  * @param base confirmed state
  * @param queue waiting changes
  */
-export function project(base: Base, queue: Queued[]): Pick<Base, 'items' | 'categories'> {
+export function project(base: Base, queue: Queued[]): Pick<Base, 'items' | 'categories' | 'dishes'> {
 	const items = { ...base.items }
 	const categories = { ...base.categories }
+	const dishes = { ...base.dishes }
 	for (const change of queue) {
 		if (change.type === 'item') {
 			items[change.id] = { ...(items[change.id] ?? NEW_ITEM), ...change.fields, id: change.id }
+		} else if (change.type === 'dish') {
+			dishes[change.id] = { ...(dishes[change.id] ?? NEW_DISH), ...change.fields, id: change.id }
 		} else {
 			categories[change.id] = { ...(categories[change.id] ?? NEW_CATEGORY), ...change.fields, id: change.id }
 		}
 	}
-	return { items, categories }
+	return { items, categories, dishes }
 }
 
 /**
@@ -84,6 +89,12 @@ export function createStore(options: Options) {
 		.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)))
 	const categories = computed<Category[]>(() => Object.values(view.value.categories)
 		.filter(({ name, deleted }) => name !== '' && !deleted)
+		.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id)))
+	/** Also removed dishes: their items stay on the list and still show what they are for */
+	const allDishes = computed(() => view.value.dishes)
+	/** Leftovers go with the original. The server does the same, here it also works offline. */
+	const dishes = computed<Dish[]>(() => Object.values(allDishes.value)
+		.filter(({ day, deleted, leftoversOf }) => day !== '' && !deleted && (leftoversOf === '' || allDishes.value[leftoversOf]?.deleted === false))
 		.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id)))
 	const pending = computed(() => queue.value.length)
 
@@ -122,14 +133,15 @@ export function createStore(options: Options) {
 				since: stored.base.revision,
 				changes: batch.map(({ type, id, fields }) => ({ type, id, fields }) as Change),
 			})
-			const sent = batch.map(({ key }) => key)
+			// A server without the week plan skips dishes, they wait until it is updated
+			const sent = batch.filter(({ type }) => type !== 'dish' || response.dishes).map(({ key }) => key)
 			const confirmed = applyResponse(stored.base, response)
 			await db.commit(confirmed, sent)
 			base.value = confirmed
 			queue.value = queue.value.filter(({ key }) => !sent.includes(key))
 			ready.value = true
 			announce()
-			left = stored.queue.length > MAX_CHANGES
+			left = stored.queue.length > MAX_CHANGES && sent.length > 0
 		} while (left)
 	}
 
@@ -156,7 +168,7 @@ export function createStore(options: Options) {
 		return running
 	}
 
-	return { allItems, items, categories, pending, status, ready, load, change, sync }
+	return { allItems, items, categories, allDishes, dishes, pending, status, ready, load, change, sync }
 }
 
 export type Store = ReturnType<typeof createStore>

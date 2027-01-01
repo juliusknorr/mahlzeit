@@ -24,6 +24,7 @@
 		"@nextcloud/l10n": "^3.5.0",
 		"@nextcloud/router": "^3.2.0",
 		"@nextcloud/vue": "^9.15.0",
+		"sortablejs": "^1.15.7",
 		"vue": "^3.5.49"
 	},
 	"devDependencies": {
@@ -33,6 +34,7 @@
 		"@nextcloud/vite-config": "^2.5.4",
 		"@playwright/test": "^1.66.1",
 		"@types/node": "^26.6.12",
+		"@types/sortablejs": "^1.15.9",
 		"@vue/tsconfig": "^0.9.1",
 		"eslint": "^10.17.0",
 		"fake-indexeddb": "^6.2.9",

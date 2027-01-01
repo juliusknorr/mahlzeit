@@ -20,14 +20,18 @@ use OCP\IL10N;
  * Devices send field values ("done = yes"), never steps ("add 1"), so a repeated request does no harm.
  * Changes that make no sense are skipped instead of refused: a device must never get stuck on one of them.
  *
- * @psalm-type MahlzeitItem = array{id: string, name: string, amount: string, categoryId: string, done: bool, createdAt: int, deleted: bool}
+ * @psalm-type MahlzeitItem = array{id: string, name: string, amount: string, categoryId: string, dishId: string, done: bool, createdAt: int, deleted: bool}
  * @psalm-type MahlzeitCategory = array{id: string, name: string, position: float, deleted: bool}
- * @psalm-type MahlzeitSync = array{household: string, revision: int, reset: bool, items: list<MahlzeitItem>, categories: list<MahlzeitCategory>}
+ * @psalm-type MahlzeitDish = array{id: string, day: string, position: float, title: string, ingredients: string, leftoversOf: string, deleted: bool}
+ * @psalm-type MahlzeitSync = array{household: string, revision: int, reset: bool, items: list<MahlzeitItem>, categories: list<MahlzeitCategory>, dishes: list<MahlzeitDish>}
  */
 class SyncService {
 	use TTransactional;
 
-	private const array TABLES = ['item' => 'mahlzeit_items', 'category' => 'mahlzeit_categories'];
+	private const array TABLES = ['item' => 'mahlzeit_items', 'category' => 'mahlzeit_categories', 'dish' => 'mahlzeit_dishes'];
+
+	/** Also in src/DishSidebar.vue */
+	private const int MAX_INGREDIENTS = 4000;
 
 	public function __construct(
 		private HouseholdRepository $repository,
@@ -46,10 +50,10 @@ class SyncService {
 	public function sync(string $userId, ?string $household, int $since, array $changes): array {
 		$id = $this->getHousehold($userId);
 		if ($household !== null && $household !== (string)$id) {
-			// The device does not know yet that this account has joined or left a household. Items keep
-			// their ids when somebody joins, so they still fit. Categories belong to the household.
+			// The device does not know yet that this account has joined or left a household. Items and
+			// dishes keep their ids when somebody joins, so they still fit. Categories belong to the household.
 			$since = 0;
-			$changes = array_filter($changes, static fn (mixed $change): bool => is_array($change) && ($change['type'] ?? null) === 'item');
+			$changes = array_filter($changes, static fn (mixed $change): bool => is_array($change) && in_array($change['type'] ?? null, ['item', 'dish'], true));
 		}
 		if ($changes !== []) {
 			$this->atomicRetry(function () use ($id, $changes): void {
@@ -71,6 +75,7 @@ class SyncService {
 			'reset' => $since === 0,
 			'items' => array_map($this->formatItem(...), $this->repository->findNewer('mahlzeit_items', $id, $since)),
 			'categories' => array_map($this->formatCategory(...), $this->repository->findNewer('mahlzeit_categories', $id, $since)),
+			'dishes' => array_map($this->formatDish(...), $this->repository->findNewer('mahlzeit_dishes', $id, $since)),
 		];
 	}
 
@@ -96,8 +101,26 @@ class SyncService {
 				'name' => (string)$item['name'],
 				'amount' => (string)$item['amount'],
 				'category_id' => (string)($ids[$category] ?? $idsByName[$key((string)($names[$category] ?? ''))] ?? ''),
+				'dish_id' => (string)$item['dish_id'],
 				'done' => false,
 				'created_at' => (int)$item['created_at'],
+				'revision' => $revision,
+			]);
+		}
+	}
+
+	/** All dishes, so leftovers and items keep the one they belong to */
+	public function copyDishes(int $from, int $to, int $revision): void {
+		foreach ($this->repository->findNewer('mahlzeit_dishes', $from, 0) as $dish) {
+			if ($dish['deleted_at'] !== null || $this->repository->exists('mahlzeit_dishes', $to, (string)$dish['id'])) {
+				continue;
+			}
+			$this->repository->insert('mahlzeit_dishes', $to, (string)$dish['id'], [
+				'day' => (string)$dish['day'],
+				'position' => (float)$dish['position'],
+				'title' => (string)$dish['title'],
+				'ingredients' => (string)$dish['ingredients'],
+				'leftovers_of' => (string)$dish['leftovers_of'],
 				'revision' => $revision,
 			]);
 		}
@@ -153,7 +176,11 @@ class SyncService {
 		}
 		$table = self::TABLES[$change['type']];
 		$fields = $change['fields'];
-		$values = $table === 'mahlzeit_items' ? $this->itemValues($fields) : $this->categoryValues($fields);
+		$values = match ($table) {
+			'mahlzeit_items' => $this->itemValues($fields),
+			'mahlzeit_categories' => $this->categoryValues($fields),
+			'mahlzeit_dishes' => $this->dishValues($fields),
+		};
 		if (is_bool($fields['deleted'] ?? null)) {
 			$values['deleted_at'] = $fields['deleted'] ? $this->time->getTime() : null;
 		}
@@ -164,6 +191,11 @@ class SyncService {
 
 		if ($this->repository->exists($table, $household, $change['id'])) {
 			$this->repository->update($table, $household, $change['id'], $values);
+			if ($table === 'mahlzeit_dishes' && isset($values['deleted_at'])) {
+				$this->repository->removeLeftovers($household, $change['id'], $this->time->getTime(), $revision);
+			}
+		} elseif ($table === 'mahlzeit_dishes') {
+			$this->insertDish($household, $change['id'], $values, $fields['leftoversOf'] ?? '');
 		} elseif (isset($values['name'])) {
 			if ($table === 'mahlzeit_items') {
 				$createdAt = $fields['createdAt'] ?? null;
@@ -171,6 +203,27 @@ class SyncService {
 			}
 			$this->repository->insert($table, $household, $change['id'], $values);
 		}
+	}
+
+	/** @param array<string, string|bool|float|int|null> $values */
+	private function insertDish(int $household, string $id, array $values, mixed $leftoversOf): void {
+		if (!isset($values['day'])) {
+			return;
+		}
+		if (is_string($leftoversOf) && $leftoversOf !== '') {
+			$original = $this->repository->find('mahlzeit_dishes', $household, $leftoversOf);
+			if ($original === null || (string)$original['leftovers_of'] !== '') {
+				return;
+			}
+			$values['leftovers_of'] = $leftoversOf;
+			if ($original['deleted_at'] !== null) {
+				// Planned on one device while another one removed the dish
+				$values['deleted_at'] = $this->time->getTime();
+			}
+		} elseif (!isset($values['title'])) {
+			return;
+		}
+		$this->repository->insert('mahlzeit_dishes', $household, $id, $values);
 	}
 
 	/** @return array<string, string|bool|float|int|null> */
@@ -182,6 +235,9 @@ class SyncService {
 		if (is_string($fields['categoryId'] ?? null)) {
 			$values['category_id'] = mb_substr($fields['categoryId'], 0, 36);
 		}
+		if (is_string($fields['dishId'] ?? null)) {
+			$values['dish_id'] = mb_substr($fields['dishId'], 0, 36);
+		}
 		if (is_bool($fields['done'] ?? null)) {
 			$values['done'] = $fields['done'];
 		}
@@ -190,12 +246,32 @@ class SyncService {
 
 	/** @return array<string, string|bool|float|int|null> */
 	private function categoryValues(array $fields): array {
-		$values = $this->name($fields, 64);
-		$position = $fields['position'] ?? null;
-		if (is_int($position) || is_float($position)) {
-			$values['position'] = (float)$position;
+		return $this->name($fields, 64) + $this->position($fields);
+	}
+
+	/** @return array<string, string|bool|float|int|null> */
+	private function dishValues(array $fields): array {
+		$values = $this->position($fields);
+		$day = $fields['day'] ?? null;
+		if (is_string($day) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $day, $parts) === 1
+			&& checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1])) {
+			$values['day'] = $day;
+		}
+		$title = is_string($fields['title'] ?? null) ? trim($fields['title']) : '';
+		if ($title !== '') {
+			$values['title'] = mb_substr($title, 0, 255);
+		}
+		if (is_string($fields['ingredients'] ?? null)) {
+			$values['ingredients'] = mb_substr(trim($fields['ingredients']), 0, self::MAX_INGREDIENTS);
 		}
 		return $values;
+	}
+
+	/** @return array<string, float> */
+	private function position(array $fields): array {
+		$position = $fields['position'] ?? null;
+		// 1e999 in JSON arrives as infinite
+		return (is_int($position) || is_float($position)) && is_finite($position) ? ['position' => (float)$position] : [];
 	}
 
 	/** @return array<string, string> */
@@ -211,6 +287,7 @@ class SyncService {
 			'name' => (string)$row['name'],
 			'amount' => (string)$row['amount'],
 			'categoryId' => (string)$row['category_id'],
+			'dishId' => (string)$row['dish_id'],
 			'done' => (bool)$row['done'],
 			'createdAt' => (int)$row['created_at'],
 			'deleted' => $row['deleted_at'] !== null,
@@ -223,6 +300,19 @@ class SyncService {
 			'id' => (string)$row['id'],
 			'name' => (string)$row['name'],
 			'position' => (float)$row['position'],
+			'deleted' => $row['deleted_at'] !== null,
+		];
+	}
+
+	/** @return MahlzeitDish */
+	private function formatDish(array $row): array {
+		return [
+			'id' => (string)$row['id'],
+			'day' => (string)$row['day'],
+			'position' => (float)$row['position'],
+			'title' => (string)$row['title'],
+			'ingredients' => (string)$row['ingredients'],
+			'leftoversOf' => (string)$row['leftovers_of'],
 			'deleted' => $row['deleted_at'] !== null,
 		];
 	}

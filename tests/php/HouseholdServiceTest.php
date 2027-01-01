@@ -137,6 +137,27 @@ class HouseholdServiceTest extends TestCase {
 		$this->assertArrayHasKey('Käse', $items);
 	}
 
+	public function testWeekPlanComesAlong(): void {
+		$dish = static fn (string $id, array $fields): array => ['type' => 'dish', 'id' => $id, 'fields' => $fields];
+		$before = $this->send('ben',
+			$dish('d', ['day' => '2027-01-01', 'position' => 2, 'title' => 'Lasagne', 'ingredients' => 'Hack']),
+			$dish('l', ['day' => '2027-01-02', 'leftoversOf' => 'd']),
+			$dish('gone', ['day' => '2027-01-02', 'title' => 'Suppe', 'deleted' => true]),
+			self::item('i', ['name' => 'Hack', 'dishId' => 'd']),
+		);
+		$this->join('anna', 'ben');
+		$result = $this->send('anna');
+		$dishes = array_column($result['dishes'], null, 'id');
+		$this->assertEqualsCanonicalizing(['d', 'l'], array_keys($dishes));
+		$this->assertSame(['Lasagne', 'Hack', 2.0], [$dishes['d']['title'], $dishes['d']['ingredients'], $dishes['d']['position']]);
+		$this->assertSame('d', $dishes['l']['leftoversOf']);
+		$this->assertSame('d', $result['items'][0]['dishId']);
+
+		// Ben's second phone was offline all the time
+		$late = $this->sync->sync($this->id('ben'), $before['household'], $before['revision'], [$dish('d', ['day' => '2027-01-05'])]);
+		$this->assertSame('2027-01-05', array_column($late['dishes'], 'day', 'id')['d']);
+	}
+
 	public function testOnlyTheInvitedAccountCanAccept(): void {
 		$this->invite('anna', 'ben');
 		$id = $this->service->get($this->id('ben'))['invitations'][0]['id'];

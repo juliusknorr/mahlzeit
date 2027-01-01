@@ -5,7 +5,7 @@
 <template>
 	<NcAppSidebar :name="t('mahlzeit', 'Share')" @close="emit('close')">
 		<div class="share">
-			<p>{{ t('mahlzeit', 'Everybody here sees the same list and can change everything.') }}</p>
+			<p>{{ t('mahlzeit', 'Everybody here sees the same week plan and list and can change everything.') }}</p>
 
 			<NcSelectUsers
 				v-model="selected"

@@ -84,7 +84,7 @@ describe('findCategory', () => {
 		expect(findCategory({ name: 'Cola', amount: '2 Dosen' }, [], categories)).toBe('drinks')
 	})
 
-	const item = (fields: Partial<Item>): Item => ({ id: 'x', name: 'Hefe', amount: '', categoryId: 'bread', done: false, createdAt: 1, deleted: true, ...fields })
+	const item = (fields: Partial<Item>): Item => ({ id: 'x', name: 'Hefe', amount: '', categoryId: 'bread', dishId: '', done: false, createdAt: 1, deleted: true, ...fields })
 
 	it('prefers what was chosen last, also from removed items', () => {
 		expect(findCategory({ name: 'hefe', amount: '' }, [item({ createdAt: 2 }), item({ categoryId: 'pantry' })], categories)).toBe('bread')
