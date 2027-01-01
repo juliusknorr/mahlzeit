@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test'
 import { headers, offlineReady, reset, signIn, SYNC } from './helpers.ts'
 
 const title = (page: Page) => page.getByLabel('Dish', { exact: true })
-const ingredients = (page: Page) => page.getByLabel('Ingredients, one per line')
+const ingredients = (page: Page) => page.getByLabel('Ingredients (optional), one per line')
 const suggested = (page: Page) => page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option')
 const sidebar = (page: Page) => page.locator('#app-sidebar-vue')
 

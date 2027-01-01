@@ -81,6 +81,7 @@ class HouseholdService {
 		$this->notificationManager->notify($this->notification($id, $invitee)
 			->setDateTime($this->time->getDateTime())
 			->setSubject('invitation', ['from' => $userId]));
+		$this->push->peopleChanged($household, $invitee);
 		return true;
 	}
 
@@ -132,6 +133,7 @@ class HouseholdService {
 			return false;
 		}
 		$this->push->householdChanged($invitation['household']);
+		$this->push->peopleChanged($invitation['household']);
 		$this->notificationManager->markProcessed($this->notification($id, $userId));
 		return true;
 	}
@@ -148,6 +150,7 @@ class HouseholdService {
 		}, $this->db);
 		if ($left !== null) {
 			$this->push->householdChanged($left, $userId);
+			$this->push->peopleChanged($left, $userId);
 		}
 	}
 
@@ -188,6 +191,7 @@ class HouseholdService {
 	private function removeInvitation(array $invitation): void {
 		$this->repository->removeInvitation($invitation['id']);
 		$this->notificationManager->markProcessed($this->notification($invitation['id'], $invitation['userId']));
+		$this->push->peopleChanged($invitation['household'], $invitation['userId']);
 	}
 
 	private function notification(int $invitation, string $userId): INotification {

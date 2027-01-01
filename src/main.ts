@@ -51,14 +51,13 @@ tabs?.addEventListener('message', () => store.load())
 await store.load()
 createApp(App, { store, household }).mount('#mahlzeit')
 
-keepFresh(store, isEcho)
-
-/** Invitations come without a signal */
+/** Members and invitations are not part of the sync */
 function loadHousehold() {
 	if (document.visibilityState === 'visible') {
 		household.load()
 	}
 }
+keepFresh(store, isEcho, loadHousehold)
 loadHousehold()
 window.addEventListener('online', loadHousehold)
 document.addEventListener('visibilitychange', loadHousehold)

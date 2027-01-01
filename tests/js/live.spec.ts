@@ -86,6 +86,15 @@ describe('live updates', () => {
 			expect(sync).toHaveBeenCalledTimes(5)
 		})
 
+		it('tells about members and invitations, without a sync', async () => {
+			const onPeople = vi.fn()
+			await keepFresh({ sync, status }, () => false, onPeople)
+			sync.mockClear()
+			vi.mocked(listen).mock.calls.find(([event]) => event === 'mahlzeit_people')![1]('mahlzeit_people', null)
+			expect(onPeople).toHaveBeenCalledTimes(1)
+			expect(sync).not.toHaveBeenCalled()
+		})
+
 		it('keeps trying after a failure, also with push', async () => {
 			connect()
 			await start()

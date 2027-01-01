@@ -92,7 +92,7 @@ import type { Item } from './types.ts'
 
 import { mdiAccountMultiple, mdiAccountPlusOutline, mdiCartOutline, mdiFormatListBulleted, mdiSort, mdiViewGridOutline } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
@@ -100,14 +100,13 @@ import ListItem from './ListItem.vue'
 import QuickAdd from './QuickAdd.vue'
 import { categoryIcon } from './icons.ts'
 import { chosenPictures } from './pictures.ts'
-import { loadView, saveView } from './view.ts'
+import { useChoice } from './view.ts'
 
 const props = defineProps<{ store: Store, shared: boolean }>()
 /** Id of an item, "order" or "share" */
 const emit = defineEmits<{ open: [id: string] }>()
 
-const view = ref(loadView())
-watch(view, saveView)
+const view = useChoice('view', ['list', 'tiles'])
 
 const pictures = computed(() => chosenPictures(props.store.allItems.value))
 

@@ -94,10 +94,12 @@ describe('ingredientsToList', () => {
 
 	it('makes one item per line', () => {
 		const changes = ingredientsToList({ id: 'd', ingredients }, [], categories)
+		expect(new Set(changes.map(({ id }) => id)).size).toBe(4)
 		expect(changes.map(({ fields }) => fields)).toMatchObject([
 			{ name: 'Hackfleisch', amount: '500 g', categoryId: 'meat', dishId: 'd', done: false, deleted: false },
 			{ name: 'Zwiebeln', amount: '2', categoryId: 'produce' },
 			{ name: 'Salz', amount: '', categoryId: '' },
+			{ name: 'Salz', amount: '' },
 		])
 	})
 
@@ -107,9 +109,30 @@ describe('ingredientsToList', () => {
 		expect(ids('d')).not.toContain(ids('e')[0])
 	})
 
-	it('brings back known items without touching what was edited', () => {
+	const listed = (fields: Partial<Item>): Item => ({ id: 'x', name: 'Zwiebeln', amount: '2', categoryId: '', dishId: 'd', picture: '', done: false, createdAt: 1, deleted: false, ...fields })
+
+	it('brings back known items without touching name and category', () => {
 		const [first] = ingredientsToList({ id: 'd', ingredients }, [], categories)
-		const known = { id: first!.id, name: 'Tofu', amount: '', categoryId: '', dishId: 'd', picture: '', done: true, createdAt: 1, deleted: true } satisfies Item
+		const known = listed({ id: first!.id, name: 'Tofu', amount: '500 g', done: true, deleted: true })
 		expect(ingredientsToList({ id: 'd', ingredients }, [known], categories)[0]).toEqual({ type: 'item', id: first!.id, fields: { done: false, deleted: false } })
+	})
+
+	it('changes the amount of the item that is there', () => {
+		// Also of items from before the ids came from the name
+		expect(ingredientsToList({ id: 'd', ingredients: '3 zwiebeln' }, [listed({ id: 'old' })], categories))
+			.toEqual([{ type: 'item', id: 'old', fields: { amount: '3', done: false, deleted: false } }])
+	})
+
+	it('leaves items of other dishes and typed ones alone', () => {
+		const ids = ingredientsToList({ id: 'd', ingredients: '3 Zwiebeln' }, [listed({ id: 'typed', dishId: '' }), listed({ id: 'other', dishId: 'e' })], categories).map(({ id }) => id)
+		expect(ids).not.toContain('typed')
+		expect(ids).not.toContain('other')
+	})
+
+	it('keeps an ingredient that is there twice as two items', () => {
+		const dish = { id: 'd', ingredients: '1 EL Öl\n2 EL Öl' }
+		const first = ingredientsToList(dish, [], categories)
+		const items = first.map(({ id, fields }, index) => listed({ ...fields as Partial<Item>, id, createdAt: index }))
+		expect(ingredientsToList(dish, items, categories)).toEqual(first.map(({ id }) => ({ type: 'item', id, fields: { done: false, deleted: false } })))
 	})
 })

@@ -89,8 +89,8 @@ class PushServiceTest extends TestCase {
 	}
 
 	/** @return array{string, mixed, bool} */
-	private static function signal(string $userId): array {
-		return ['notify_custom', ['user' => $userId, 'message' => 'mahlzeit_sync'], false];
+	private static function signal(string $userId, string $event = 'mahlzeit_sync'): array {
+		return ['notify_custom', ['user' => $userId, 'message' => $event], false];
 	}
 
 	public function testTellsEveryMemberAfterTheCommit(): void {
@@ -105,19 +105,36 @@ class PushServiceTest extends TestCase {
 
 	public function testTellsBothWhenSomebodyJoinsOrLeaves(): void {
 		$this->useQueue();
+		$both = [
+			self::signal($this->anna), self::signal($this->ben),
+			self::signal($this->anna, 'mahlzeit_people'), self::signal($this->ben, 'mahlzeit_people'),
+		];
 		$id = $this->repository->addInvitation($this->service->getHousehold($this->anna), $this->ben, $this->anna);
 		$this->assertTrue($this->households->accept($this->ben, $id));
-		$this->assertEqualsCanonicalizing([self::signal($this->anna), self::signal($this->ben)], $this->sent);
+		$this->assertEqualsCanonicalizing($both, $this->sent);
 
 		// The other devices of Ben have to drop the list too
 		$this->sent = [];
 		$this->households->leave($this->ben);
-		$this->assertEqualsCanonicalizing([self::signal($this->anna), self::signal($this->ben)], $this->sent);
+		$this->assertEqualsCanonicalizing($both, $this->sent);
 
 		$this->sent = [];
 		$this->households->leave($this->anna);
 		$this->assertFalse($this->households->accept($this->ben, $id));
 		$this->assertSame([], $this->sent);
+	}
+
+	public function testTellsBothAboutAnInvitationThatIsGone(): void {
+		$this->useQueue();
+		$household = $this->service->getHousehold($this->anna);
+		$both = [self::signal($this->anna, 'mahlzeit_people'), self::signal($this->ben, 'mahlzeit_people')];
+		$this->households->decline($this->ben, $this->repository->addInvitation($household, $this->ben, $this->anna));
+		$this->assertEqualsCanonicalizing($both, $this->sent);
+
+		$this->sent = [];
+		$this->repository->addInvitation($household, $this->ben, $this->anna);
+		$this->households->revoke($this->anna, $this->ben);
+		$this->assertEqualsCanonicalizing($both, $this->sent);
 	}
 
 	public function testSaysNothingWithoutChanges(): void {
