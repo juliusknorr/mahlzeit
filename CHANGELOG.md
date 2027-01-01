@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- Pictures for items, shown as list or tiles
+- Suggestions while typing and buttons for what is often bought
+- Dishes planned before can be reused with their ingredients
+
 ## 0.4.0
 
 - Week plan: several dishes per day, leftovers, drag and drop, ingredients to the shopping list
