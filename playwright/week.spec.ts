@@ -66,6 +66,8 @@ async function dragWithMouse(page: Page, from: Locator, to: Locator) {
 		// The other dish makes room, following it would never end
 		const { x, y } = await center(to)
 		await page.mouse.move(x, y, { steps: 6 })
+		// Sortable looks where the pointer is every 50 ms
+		await page.waitForTimeout(150)
 	}
 	await page.mouse.up()
 }
@@ -230,6 +232,7 @@ test('news from another device wait until a dish is dropped', async ({ browser, 
 	await page.mouse.move(start.x, start.y)
 	await page.mouse.down()
 	await page.mouse.move(end.x, end.y, { steps: 5 })
+	await expect(page.locator('.dish--held .dish')).toHaveCSS('min-height', '44px')
 	await plan(browser, [0, 'Curry'], [3, 'Salad'])
 	const answer = page.waitForResponse((response) => response.url().includes(SYNC))
 	await comeBack(page)

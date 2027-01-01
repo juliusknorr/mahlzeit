@@ -216,7 +216,7 @@ h3 {
 .list__dish {
 	display: block;
 	/* Below the name, behind the emoji */
-	margin-inline-start: calc(var(--default-font-size) * 1.98 + 4px);
+	margin-inline-start: calc(var(--default-font-size) * 1.98);
 	font-size: 13px;
 	color: var(--color-text-maxcontrast);
 }
