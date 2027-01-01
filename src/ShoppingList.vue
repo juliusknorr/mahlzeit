@@ -28,24 +28,7 @@
 			</div>
 		</div>
 
-		<form class="list__add" @submit.prevent="add">
-			<NcTextField
-				v-model="newItem"
-				:label="t('mahlzeit', 'Add an item')"
-				:placeholder="t('mahlzeit', 'For example 2 kg potatoes')"
-				maxlength="255"
-				autocomplete="off"
-				enterkeyhint="done" />
-			<NcButton
-				type="submit"
-				variant="primary"
-				:aria-label="t('mahlzeit', 'Add')"
-				:disabled="newItem.trim() === ''">
-				<template #icon>
-					<NcIconSvgWrapper :path="mdiPlus" />
-				</template>
-			</NcButton>
-		</form>
+		<QuickAdd :store="store" />
 
 		<section v-for="group in groups" :key="group.id">
 			<h3>
@@ -98,24 +81,19 @@
 import type { Store } from './store.ts'
 import type { Item } from './types.ts'
 
-import { mdiAccountMultiple, mdiAccountPlusOutline, mdiCartOutline, mdiPencilOutline, mdiPlus, mdiSort } from '@mdi/js'
+import { mdiAccountMultiple, mdiAccountPlusOutline, mdiCartOutline, mdiPencilOutline, mdiSort } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
-import { splitAmount } from './amount.ts'
-import { findCategory } from './categories.ts'
+import QuickAdd from './QuickAdd.vue'
 import { categoryIcon, itemEmoji } from './icons.ts'
-import { createId } from './id.ts'
 
 const props = defineProps<{ store: Store, shared: boolean }>()
 /** Id of an item, "order" or "share" */
 const emit = defineEmits<{ open: [id: string] }>()
-
-const newItem = ref('')
 
 const done = computed(() => props.store.items.value.filter((item) => item.done))
 const groups = computed(() => {
@@ -130,17 +108,6 @@ const groups = computed(() => {
 /** Also of a removed dish, so it stays clear why the item is there */
 function dishTitle(item: Item): string | undefined {
 	return props.store.allDishes.value[item.dishId]?.title
-}
-
-function add() {
-	const text = newItem.value.trim()
-	if (text === '') {
-		return
-	}
-	const { name, amount } = splitAmount(text)
-	const categoryId = findCategory({ name, amount }, props.store.allItems.value, props.store.categories.value)
-	props.store.change({ type: 'item', id: createId(), fields: { name, amount, categoryId, done: false, createdAt: Date.now() } })
-	newItem.value = ''
 }
 
 function tick(item: Item, value: boolean) {
@@ -167,13 +134,6 @@ function clear() {
 .list__head h2 {
 	margin: 0;
 	font-size: 22px;
-}
-
-.list__add {
-	display: flex;
-	align-items: end;
-	gap: 8px;
-	margin: 8px 0 16px;
 }
 
 h3 {
