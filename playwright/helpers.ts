@@ -14,11 +14,12 @@ export const SYNC = '/ocs/v2.php/apps/mahlzeit/api/v1/sync'
 export const field = (page: Page) => page.getByLabel(/^(Add an item|Artikel hinzufügen)$/)
 export const group = (page: Page, name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
 
-/** Empties the list of an account, so every test starts the same */
+/** Empties list and week of an account, so every test starts the same */
 export async function reset(browser: Browser, user: string) {
 	const context = await browser.newContext({ extraHTTPHeaders: headers(user) })
 	const { ocs } = await (await context.request.post(SYNC, { data: {} })).json()
-	await context.request.post(SYNC, { data: { changes: ocs.data.items.filter((item: { deleted: boolean }) => !item.deleted).slice(0, 200).map(({ id }: { id: string }) => ({ type: 'item', id, fields: { deleted: true } })) } })
+	const remove = (type: string, rows: { id: string, deleted: boolean }[]) => rows.filter(({ deleted }) => !deleted).map(({ id }) => ({ type, id, fields: { deleted: true } }))
+	await context.request.post(SYNC, { data: { changes: [...remove('item', ocs.data.items), ...remove('dish', ocs.data.dishes)].slice(0, 200) } })
 	await context.close()
 }
 
@@ -30,7 +31,10 @@ export async function signIn(page: Page, user: string) {
 	await page.goto(PAGE)
 	await page.locator('#user').fill(user)
 	await page.locator('#password').fill(PASSWORD)
+	// Without the categories of the first sync everything would land under "Other"
+	const synced = page.waitForResponse((response) => response.url().includes(SYNC))
 	await page.locator('button[type="submit"]').click()
+	await synced
 	await expect(field(page)).toBeVisible()
 }
 

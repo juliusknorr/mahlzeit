@@ -5,7 +5,7 @@
 <template>
 	<NcNoteCard type="info">
 		<p>{{ t('mahlzeit', '{name} invites you to share a shopping list.', { name: invitation.from.displayName }, { escape: false }) }}</p>
-		<p>{{ shared ? t('mahlzeit', 'The current list stays with the others.') : t('mahlzeit', 'Open items move to the shared list.') }}</p>
+		<p>{{ shared ? t('mahlzeit', 'The current list stays with the others.') : t('mahlzeit', 'Open items and the week plan come along.') }}</p>
 		<p v-if="household.failed.value" role="alert">
 			{{ t('mahlzeit', 'That did not work. Sharing needs a connection to the server.') }}
 		</p>

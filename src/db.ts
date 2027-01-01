@@ -21,7 +21,17 @@ export interface Database {
 
 /** A state without anything in it, before the first sync */
 export function emptyBase(): Base {
-	return { household: null, revision: 0, items: {}, categories: {} }
+	return { household: null, revision: 0, items: {}, categories: {}, dishes: {} }
+}
+
+/**
+ * The version without the week plan stored no dishes, although it has seen their revisions. Everything is
+ * fetched again then, and until that has worked the list stays as it is.
+ *
+ * @param stored what is on the device
+ */
+function upgradeBase(stored?: Partial<Base>): Base {
+	return { ...emptyBase(), ...stored, ...(stored?.dishes ? {} : { revision: 0 }) }
 }
 
 /** Used when the browser offers no storage (private window): works, but forgets on reload */
@@ -91,7 +101,7 @@ export async function openDatabase(userId: string): Promise<Database> {
 			const base = transaction.objectStore('base').get('base')
 			const queue = transaction.objectStore('queue').getAll()
 			await finished(transaction)
-			return { base: base.result ?? emptyBase(), queue: queue.result }
+			return { base: upgradeBase(base.result), queue: queue.result }
 		},
 		async add(changes) {
 			const transaction = db.transaction('queue', 'readwrite')

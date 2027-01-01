@@ -17,10 +17,17 @@ Do not claim a suite passes that could not run.
 - `src/store.ts` is the client, `lib/Service/SyncService.php` the server. One endpoint, `POST /ocs/v2.php/apps/mahlzeit/api/v1/sync`
 - Changes set values, they never add up, so sending one twice is harmless. Keep it that way
 - Every write raises the revision of the household, which also locks it. Devices ask for everything after the last revision they know
-- An account is in exactly one household (`HouseholdService`). Joining moves it there, items keep their ids so changes still waiting on a device fit
+- An account is in exactly one household (`HouseholdService`). Joining moves it there, items and dishes keep their ids so changes still waiting on a device fit
 - The server skips changes it does not understand. Refusing them would block the queue of a device for good
 - After every committed write `PushService` sends an empty signal to all members, `src/live.ts` then syncs. Signals can get lost, so the app keeps polling, rarely with push and every 20 seconds without. New endpoints that write have to call it too
 - Removed rows stay with `deleted_at`, other devices need to hear about them, and they remember the category of a name
+- Leftovers are a dish with `leftovers_of`. They go with the original: the server marks them as removed, the device hides them by itself
+- Items made from ingredients have an id derived from dish and text (`deriveId` in `src/id.ts`), so adding them twice gives one set. Never change how it is made
+- A new type needs its own list in the answer. `upgradeBase` in `src/db.ts` fetches everything again when the version before has skipped it
+
+## Week plan
+- `src/drag.ts` lets Sortable move the elements, then puts them back before the data changes. Vue must not render the week in between (`held` in `WeekPlan.vue`)
+- Days are text like `2027-01-31`, always from the clock of the device, never through UTC
 
 ## Rules
 - Texts go through `t()` or `$this->l->t()`. Add the German text to `l10n/de.json`, then `npm run l10n` (the other files in `l10n/` are generated). Avoid "du" and "Sie"
