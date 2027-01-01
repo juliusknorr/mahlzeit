@@ -8,10 +8,11 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - "2 kg potatoes" is split into item and amount
 - The category is guessed (English and German) and remembered when you change it
 - Works without a connection: changes are kept on the device and sent later
+- Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same list
 - Can be installed on the home screen of a phone
 - English and German
 
-Next: updates in real time, sharing with other accounts, the week plan.
+Next: updates in real time, the week plan.
 
 ## Good to know
 
@@ -19,7 +20,8 @@ Next: updates in real time, sharing with other accounts, the week plan.
 - Install it on a phone from `https://<your cloud>/apps/mahlzeit/`
 - iPhones send offline changes when the app is opened again, not in the background
 - Signing out of Nextcloud removes everything from the device, also changes that are not sent yet
-- Each account has its own list until sharing is there
+- Each account is in one household. Open items come along when somebody who was alone accepts an invitation
+- The account search follows the sharing settings of the server
 
 ## Development
 

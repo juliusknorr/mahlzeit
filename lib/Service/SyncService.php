@@ -44,11 +44,12 @@ class SyncService {
 	 * @return MahlzeitSync
 	 */
 	public function sync(string $userId, ?string $household, int $since, array $changes): array {
-		$id = $this->repository->findHousehold($userId) ?? $this->createHousehold($userId);
+		$id = $this->getHousehold($userId);
 		if ($household !== null && $household !== (string)$id) {
-			// The device still has changes of a household this account has left
+			// The device does not know yet that this account has joined or left a household. Items keep
+			// their ids when somebody joins, so they still fit. Categories belong to the household.
 			$since = 0;
-			$changes = [];
+			$changes = array_filter($changes, static fn (mixed $change): bool => is_array($change) && ($change['type'] ?? null) === 'item');
 		}
 		if ($changes !== []) {
 			$this->atomicRetry(function () use ($id, $changes): void {
@@ -73,8 +74,33 @@ class SyncService {
 		];
 	}
 
-	public function removeUser(string $userId): void {
-		$this->atomicRetry(fn () => $this->repository->removeMember($userId), $this->db);
+	/** The household of an account, a new one with the starter categories if it has none */
+	public function getHousehold(string $userId): int {
+		return $this->repository->findHousehold($userId) ?? $this->createHousehold($userId);
+	}
+
+	/** Items keep their ids: changes still waiting on a device of the joining account fit afterwards */
+	public function copyOpenItems(int $from, int $to, int $revision): void {
+		$key = static fn (string $name): string => mb_strtolower($name);
+		$names = array_column($this->repository->findNewer('mahlzeit_categories', $from, 0), 'name', 'id');
+		$target = array_filter($this->repository->findNewer('mahlzeit_categories', $to, 0), static fn (array $row): bool => $row['deleted_at'] === null);
+		$ids = array_column($target, 'id', 'id');
+		$idsByName = array_combine(array_map($key, array_column($target, 'name')), array_column($target, 'id'));
+
+		foreach ($this->repository->findNewer('mahlzeit_items', $from, 0) as $item) {
+			if ($item['deleted_at'] !== null || (bool)$item['done'] || $this->repository->exists('mahlzeit_items', $to, (string)$item['id'])) {
+				continue;
+			}
+			$category = (string)$item['category_id'];
+			$this->repository->insert('mahlzeit_items', $to, (string)$item['id'], [
+				'name' => (string)$item['name'],
+				'amount' => (string)$item['amount'],
+				'category_id' => (string)($ids[$category] ?? $idsByName[$key((string)($names[$category] ?? ''))] ?? ''),
+				'done' => false,
+				'created_at' => (int)$item['created_at'],
+				'revision' => $revision,
+			]);
+		}
 	}
 
 	private function createHousehold(string $userId): int {

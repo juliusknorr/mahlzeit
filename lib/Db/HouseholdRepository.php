@@ -17,6 +17,7 @@ use OCP\IDBConnection;
  * from tables with a composite key, which neither QBMapper nor the ORM of Nextcloud 35 support.
  *
  * @psalm-type Table = 'mahlzeit_items'|'mahlzeit_categories'
+ * @psalm-type Invitation = array{id: int, household: int, userId: string, invitedBy: string}
  */
 class HouseholdRepository {
 	/** @var list<Table> */
@@ -44,14 +45,7 @@ class HouseholdRepository {
 			->values(['revision' => $qb->createNamedParameter(1, IQueryBuilder::PARAM_INT)])
 			->executeStatement();
 		$household = $qb->getLastInsertId();
-
-		$qb = $this->db->getQueryBuilder();
-		$qb->insert('mahlzeit_members')
-			->values([
-				'user_id' => $qb->createNamedParameter($userId),
-				'household_id' => $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT),
-			])
-			->executeStatement();
+		$this->addMember($userId, $household);
 		return $household;
 	}
 
@@ -72,10 +66,14 @@ class HouseholdRepository {
 	 */
 	public function nextRevision(int $household): int {
 		$qb = $this->db->getQueryBuilder();
-		$qb->update('mahlzeit_households')
+		$found = $qb->update('mahlzeit_households')
 			->set('revision', $qb->func()->add('revision', $qb->createNamedParameter(1, IQueryBuilder::PARAM_INT)))
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT)))
-			->executeStatement();
+			->executeStatement() > 0;
+		if (!$found) {
+			// The account has moved to another household since the request has started
+			throw new \RuntimeException('Household is gone');
+		}
 		return $this->getRevision($household);
 	}
 
@@ -139,40 +137,83 @@ class HouseholdRepository {
 		$qb->executeStatement();
 	}
 
-	/** Removes an account, and the household with it when nobody is left. */
-	public function removeMember(string $userId): void {
-		$household = $this->findHousehold($userId);
-		if ($household === null) {
-			return;
-		}
-		$this->nextRevision($household);
-
-		$qb = $this->db->getQueryBuilder();
-		$qb->delete('mahlzeit_members')
-			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
-			->executeStatement();
-
+	/** @return list<string> account ids */
+	public function findMembers(int $household): array {
 		$qb = $this->db->getQueryBuilder();
 		$result = $qb->select('user_id')
 			->from('mahlzeit_members')
 			->where($qb->expr()->eq('household_id', $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT)))
-			->setMaxResults(1)
+			->orderBy('user_id')
 			->executeQuery();
-		$left = $result->fetchOne() !== false;
+		$members = array_map(strval(...), $result->fetchAll(\PDO::FETCH_COLUMN));
 		$result->closeCursor();
-		if ($left) {
+		return $members;
+	}
+
+	public function addMember(string $userId, int $household): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->insert('mahlzeit_members')
+			->values([
+				'user_id' => $qb->createNamedParameter($userId),
+				'household_id' => $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT),
+			])
+			->executeStatement();
+	}
+
+	/** Takes an account out of its household, and removes the household with everything in it when nobody is left. */
+	public function removeMember(string $userId, int $household): void {
+		$this->nextRevision($household);
+		$this->delete('mahlzeit_members', 'user_id', $userId);
+		if ($this->findMembers($household) !== []) {
 			return;
 		}
-
-		foreach (self::TABLES as $table) {
-			$qb = $this->db->getQueryBuilder();
-			$qb->delete($table)
-				->where($qb->expr()->eq('household_id', $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT)))
-				->executeStatement();
+		foreach ([...self::TABLES, 'mahlzeit_invitations'] as $table) {
+			$this->delete($table, 'household_id', $household);
 		}
+		$this->delete('mahlzeit_households', 'id', $household);
+	}
+
+	/**
+	 * @param 'id'|'household_id'|'user_id'|'invited_by' $column
+	 * @return list<Invitation>
+	 */
+	public function findInvitations(string $column, string|int $value): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->delete('mahlzeit_households')
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT)))
+		$result = $qb->select('*')
+			->from('mahlzeit_invitations')
+			->where($qb->expr()->eq($column, $qb->createNamedParameter($value, $this->type($value))))
+			->orderBy('id')
+			->executeQuery();
+		$invitations = array_map(static fn (array $row): array => [
+			'id' => (int)$row['id'],
+			'household' => (int)$row['household_id'],
+			'userId' => (string)$row['user_id'],
+			'invitedBy' => (string)$row['invited_by'],
+		], $result->fetchAll());
+		$result->closeCursor();
+		return $invitations;
+	}
+
+	public function addInvitation(int $household, string $userId, string $invitedBy): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->insert('mahlzeit_invitations')
+			->values([
+				'household_id' => $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT),
+				'user_id' => $qb->createNamedParameter($userId),
+				'invited_by' => $qb->createNamedParameter($invitedBy),
+			])
+			->executeStatement();
+		return $qb->getLastInsertId();
+	}
+
+	public function removeInvitation(int $id): void {
+		$this->delete('mahlzeit_invitations', 'id', $id);
+	}
+
+	private function delete(string $table, string $column, string|int $value): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete($table)
+			->where($qb->expr()->eq($column, $qb->createNamedParameter($value, $this->type($value))))
 			->executeStatement();
 	}
 

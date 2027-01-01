@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Mahlzeit\Tests;
 
 use OCA\Mahlzeit\Db\HouseholdRepository;
+use OCA\Mahlzeit\Service\HouseholdService;
 use OCA\Mahlzeit\Service\SyncService;
 use OCP\IDBConnection;
 use OCP\IUserManager;
@@ -29,8 +30,8 @@ class SyncServiceTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
-		$this->service->removeUser($this->anna);
-		$this->service->removeUser($this->ben);
+		Server::get(HouseholdService::class)->removeUser($this->anna);
+		Server::get(HouseholdService::class)->removeUser($this->ben);
 	}
 
 	private static function item(string $id, array $fields): array {
@@ -108,13 +109,17 @@ class SyncServiceTest extends TestCase {
 		$this->assertSame(['Milch'], array_column($this->send($this->anna)['items'], 'name'));
 	}
 
-	public function testIgnoresChangesOfAnotherHousehold(): void {
+	public function testKeepsItemsButNotCategoriesOfAnotherHousehold(): void {
 		$anna = $this->send($this->anna);
 		$this->send($this->ben, self::item('b', ['name' => 'Brot']));
-		$result = $this->service->sync($this->ben, $anna['household'], 1, [self::item('a', ['name' => 'Milch'])]);
+		$result = $this->service->sync($this->ben, $anna['household'], 1, [
+			self::item('a', ['name' => 'Milch']),
+			['type' => 'category', 'id' => 'pets', 'fields' => ['name' => 'Haustier']],
+		]);
 		$this->assertNotSame($anna['household'], $result['household']);
 		$this->assertTrue($result['reset']);
-		$this->assertSame(['Brot'], array_column($result['items'], 'name'));
+		$this->assertEqualsCanonicalizing(['Brot', 'Milch'], array_column($result['items'], 'name'));
+		$this->assertNotContains('pets', array_column($result['categories'], 'id'));
 		$this->assertSame([], $this->send($this->anna)['items']);
 	}
 

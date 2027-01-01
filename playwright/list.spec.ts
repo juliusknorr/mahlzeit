@@ -3,51 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Browser, Page } from '@playwright/test'
-
 import { expect, test } from '@playwright/test'
-
-const PASSWORD = process.env.TEST_PASSWORD ?? 'Test-Pass-123'
-const PAGE = process.env.PRETTY_URLS ? '/apps/mahlzeit/' : '/index.php/apps/mahlzeit/'
-const SYNC = '/ocs/v2.php/apps/mahlzeit/api/v1/sync'
-
-const field = (page: Page) => page.getByLabel(/^(Add an item|Artikel hinzufügen)$/)
-const group = (page: Page, name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
-
-/** Empties the list of an account, so every test starts the same */
-async function reset(browser: Browser, user: string) {
-	const context = await browser.newContext({ extraHTTPHeaders: headers(user) })
-	const { ocs } = await (await context.request.post(SYNC, { data: {} })).json()
-	await context.request.post(SYNC, { data: { changes: ocs.data.items.filter((item: { deleted: boolean }) => !item.deleted).slice(0, 200).map(({ id }: { id: string }) => ({ type: 'item', id, fields: { deleted: true } })) } })
-	await context.close()
-}
-
-function headers(user: string) {
-	return { 'OCS-APIRequest': 'true', Accept: 'application/json', Authorization: `Basic ${Buffer.from(`${user}:${PASSWORD}`).toString('base64')}` }
-}
-
-async function signIn(page: Page, user: string) {
-	await page.goto(PAGE)
-	await page.locator('#user').fill(user)
-	await page.locator('#password').fill(PASSWORD)
-	await page.locator('button[type="submit"]').click()
-	await expect(field(page)).toBeVisible()
-}
-
-async function add(page: Page, text: string) {
-	await field(page).fill(text)
-	await field(page).press('Enter')
-}
-
-/** Coming back to the app fetches the news, without waiting for the next poll */
-async function comeBack(page: Page) {
-	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-}
-
-async function offlineReady(page: Page) {
-	await expect.poll(() => page.evaluate(async (path) => navigator.serviceWorker.controller !== null
-		&& await caches.match(new URL(path, location.href).href) !== undefined, PAGE)).toBe(true)
-}
+import { add, comeBack, group, headers, offlineReady, PASSWORD, reset, signIn, SYNC } from './helpers.ts'
 
 test.beforeEach(async ({ browser }) => {
 	await reset(browser, 'anna')
@@ -153,8 +110,10 @@ test('works offline, also after a restart', async ({ browser }) => {
 	await add(laptop, 'Butter')
 
 	await shop.setOffline(false)
-	await comeBack(phone)
-	await expect(phone.getByText('Butter', { exact: true })).toBeVisible()
+	await expect(async () => {
+		await comeBack(phone)
+		await expect(phone.getByText('Butter', { exact: true })).toBeVisible({ timeout: 1000 })
+	}).toPass()
 	await expect(phone.getByText('Offline')).toHaveCount(0)
 	await comeBack(laptop)
 	await expect(group(laptop, 'In the trolley (1)')).toContainText('Milk')

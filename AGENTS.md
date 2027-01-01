@@ -16,6 +16,7 @@ Do not claim a suite passes that could not run.
 - `src/store.ts` is the client, `lib/Service/SyncService.php` the server. One endpoint, `POST /ocs/v2.php/apps/mahlzeit/api/v1/sync`
 - Changes set values, they never add up, so sending one twice is harmless. Keep it that way
 - Every write raises the revision of the household, which also locks it. Devices ask for everything after the last revision they know
+- An account is in exactly one household (`HouseholdService`). Joining moves it there, items keep their ids so changes still waiting on a device fit
 - The server skips changes it does not understand. Refusing them would block the queue of a device for good
 - Removed rows stay with `deleted_at`, other devices need to hear about them, and they remember the category of a name
 

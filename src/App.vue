@@ -8,14 +8,37 @@
 			<div class="list">
 				<div class="list__head">
 					<h2>{{ t('mahlzeit', 'Shopping list') }}</h2>
-					<NcButton variant="tertiary" @click="open('order')">
-						{{ t('mahlzeit', 'Change store order') }}
-					</NcButton>
+					<div class="list__actions">
+						<NcButton
+							variant="tertiary"
+							:aria-label="t('mahlzeit', 'Change store order')"
+							:title="t('mahlzeit', 'Change store order')"
+							@click="open('order')">
+							<template #icon>
+								<NcIconSvgWrapper :path="mdiSort" />
+							</template>
+						</NcButton>
+						<NcButton
+							variant="tertiary"
+							:aria-label="t('mahlzeit', 'Share')"
+							:title="t('mahlzeit', 'Share')"
+							@click="open('share')">
+							<template #icon>
+								<NcIconSvgWrapper :path="shared ? mdiAccountMultiple : mdiAccountPlusOutline" />
+							</template>
+						</NcButton>
+					</div>
 				</div>
 
 				<p class="list__status" role="status">
 					{{ statusText }}
 				</p>
+
+				<InvitationCard
+					v-for="invitation in household.state.value.invitations"
+					:key="invitation.id"
+					:household="household"
+					:invitation="invitation" />
 
 				<form class="list__add" @submit.prevent="add">
 					<NcTextField
@@ -88,15 +111,17 @@
 			:store="store"
 			:item="selectedItem"
 			@close="selected = ''" />
+		<ShareSidebar v-else-if="selected === 'share'" :household="household" @close="selected = ''" />
 		<OrderSidebar v-else-if="selected === 'order'" :store="store" @close="selected = ''" />
 	</NcContent>
 </template>
 
 <script setup lang="ts">
+import type { HouseholdStore } from './household.ts'
 import type { Store } from './store.ts'
 import type { Item } from './types.ts'
 
-import { mdiCartOutline, mdiPencilOutline, mdiPlus } from '@mdi/js'
+import { mdiAccountMultiple, mdiAccountPlusOutline, mdiCartOutline, mdiPencilOutline, mdiPlus, mdiSort } from '@mdi/js'
 import { n, t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
@@ -106,19 +131,22 @@ import NcContent from '@nextcloud/vue/components/NcContent'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import InvitationCard from './InvitationCard.vue'
 import ItemSidebar from './ItemSidebar.vue'
 import OrderSidebar from './OrderSidebar.vue'
+import ShareSidebar from './ShareSidebar.vue'
 import { splitAmount } from './amount.ts'
 import { findCategory } from './categories.ts'
 import { categoryIcon, itemEmoji } from './icons.ts'
 import { createId } from './id.ts'
 
-const props = defineProps<{ store: Store }>()
+const props = defineProps<{ store: Store, household: HouseholdStore }>()
 
 const newItem = ref('')
-/** Id of the open item, or "order" */
+/** Id of the open item, "order" or "share" */
 const selected = ref('')
 
+const shared = computed(() => props.household.state.value.members.length > 1)
 const done = computed(() => props.store.items.value.filter((item) => item.done))
 const groups = computed(() => {
 	const open = props.store.items.value.filter((item) => !item.done)
@@ -182,6 +210,10 @@ function clear() {
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
+}
+
+.list__actions {
+	display: flex;
 }
 
 .list__head h2 {

@@ -16,7 +16,7 @@ function usedTexts(): string[] {
 	return [
 		...[...frontend.matchAll(/\bt\('mahlzeit', '((?:[^'\\]|\\.)*)'/g)].map((match) => unquote(match[1]!)),
 		...[...frontend.matchAll(/\bn\('mahlzeit', '((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)'/g)].map((match) => `_${unquote(match[1]!)}_::_${unquote(match[2]!)}_`),
-		...[...read('lib/Service/SyncService.php').matchAll(/l->t\('((?:[^'\\]|\\.)*)'/g)].map((match) => unquote(match[1]!)),
+		...[...['lib/Service/SyncService.php', 'lib/Notification/Notifier.php'].map(read).join('\n').matchAll(/l->t\('((?:[^'\\]|\\.)*)'/g)].map((match) => unquote(match[1]!)),
 	]
 }
 
