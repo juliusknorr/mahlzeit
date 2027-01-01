@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- Dishes have a Done button, ingredients are clearly optional
+- A changed amount in a dish changes the item on the list instead of adding a second one
+- Phones open the tab that was used last
+- Invitations show up at once and mention the week plan
+
 ## 0.5.0
 
 - Pictures for items, shown as list or tiles
