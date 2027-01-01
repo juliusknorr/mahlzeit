@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Changes show up on other devices at once if the server has notify_push
+
 ## 0.2.0
 
 - Share the list with other Nextcloud accounts
