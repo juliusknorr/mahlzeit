@@ -5,6 +5,8 @@
 
 import type { Category, Item } from './types.ts'
 
+import { findWord, toWordList } from './words.ts'
+
 /** Keys are the ids of the starter categories in lib/Service/SyncService.php */
 const WORDS: Record<string, string> = {
 	produce: 'apfel,äpfel,birne,banane,orange,mandarine,zitrone,limette,traube,beere,kirsche,pfirsich,nektarine,pflaume,zwetschge,melone,ananas,mango,kiwi,avocado,tomate,gurke,paprika,zucchini,aubergine,kürbis,kartoffel,möhre,karotte,zwiebel,schalotte,knoblauch,ingwer,lauch,porree,sellerie,brokkoli,blumenkohl,kohl,kohlrabi,spinat,mangold,salat,rucola,pilz,champignon,radieschen,rettich,rote bete,spargel,fenchel,bohne,zuckerschote,petersilie,basilikum,schnittlauch,dill,koriander,minze,rosmarin,thymian,obst,gemüse,'
@@ -18,36 +20,11 @@ const WORDS: Record<string, string> = {
 	drinks: 'wasser,sprudel,mineralwasser,saft,apfelsaft,orangensaft,schorle,limo,limonade,cola,fanta,sprite,bier,wein,sekt,kaffee,kaffeebohne,espresso,tee,kakao,sirup,water,juice,lemonade,beer,wine,coffee,coffee bean,tea,cocoa',
 	household: 'klopapier,toilettenpapier,küchenrolle,taschentuch,taschentücher,müllbeutel,müllsäcke,spülmittel,spülmaschinentabs,tabs,waschmittel,weichspüler,putzmittel,reiniger,schwamm,schwämme,alufolie,frischhaltefolie,backpapier,seife,shampoo,duschgel,zahnpasta,zahnbürste,deo,creme,sonnencreme,rasierer,windel,feuchttücher,pflaster,batterie,kerze,katzenfutter,hundefutter,katzenstreu,toilet paper,kitchen roll,tissues,bin bags,washing-up liquid,dishwasher tablets,detergent,cleaner,sponge,foil,baking paper,soap,shower gel,toothpaste,toothbrush,sunscreen,razor,nappies,diapers,plasters,battery,batteries,candle,cat food,dog food',
 }
-const LIST = Object.entries(WORDS).flatMap(([id, words]) => words.split(',').map((word) => ({ id, word })))
+const LIST = toWordList(WORDS)
 const IN_TINS = /\b(?:dosen?|glas|gläser|tins?|cans?|jars?)\b/iu
-const ENDING = /^(?:n|en|e|er|s|es)?(?![\p{L}])/u
 
-/**
- * Finds the word a name ends with: "Apfelsaft" is a juice and "Tomatenmark" is not a tomato.
- * In both languages the last word says what it is.
- *
- * @param name item name
- */
 function fromWords(name: string): string | undefined {
-	const text = name.toLowerCase()
-	if (/^(?:tk|frozen|tiefkühl)(?![\p{L}])/u.test(text) || text.startsWith('tiefkühl')) {
-		return 'frozen'
-	}
-	let best: { id: string, end: number, length: number } | undefined
-	for (const { id, word } of LIST) {
-		for (let start = text.indexOf(word); start !== -1; start = text.indexOf(word, start + 1)) {
-			const end = start + word.length
-			const startsWord = start === 0 || !/[\p{L}]/u.test(text[start - 1]!)
-			// Short words hide in others ("ei" in "Fleisch", "tea" in "steak"), long ones may be the end of a compound
-			if (!ENDING.test(text.slice(end)) || (!startsWord && word.length < 4)) {
-				continue
-			}
-			if (!best || end > best.end || (end === best.end && word.length > best.length)) {
-				best = { id, end, length: word.length }
-			}
-		}
-	}
-	return best?.id
+	return /^(?:(?:tk|frozen)(?![\p{L}])|tiefkühl)/iu.test(name) ? 'frozen' : findWord(name, LIST)
 }
 
 /**

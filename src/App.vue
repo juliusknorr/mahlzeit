@@ -37,11 +37,14 @@
 				</form>
 
 				<section v-for="group in groups" :key="group.id">
-					<h3>{{ group.name }}</h3>
+					<h3>
+						<NcIconSvgWrapper :path="categoryIcon(group.id)" />
+						{{ group.name }}
+					</h3>
 					<ul>
 						<li v-for="item in group.items" :key="item.id" class="list__item">
 							<NcCheckboxRadioSwitch class="list__check" :modelValue="false" @update:modelValue="tick(item, true)">
-								{{ item.name }} <span v-if="item.amount" class="list__amount">{{ item.amount }}</span>
+								<span class="list__emoji" aria-hidden="true">{{ itemEmoji(item.name) }}</span><span>{{ item.name }}</span> <span v-if="item.amount" class="list__amount">{{ item.amount }}</span>
 							</NcCheckboxRadioSwitch>
 							<NcButton variant="tertiary" :aria-label="t('mahlzeit', 'Edit {name}', { name: item.name }, { escape: false })" @click="open(item.id)">
 								<template #icon>
@@ -71,7 +74,7 @@
 					<ul>
 						<li v-for="item in done" :key="item.id" class="list__item">
 							<NcCheckboxRadioSwitch class="list__check list__check--done" :modelValue="true" @update:modelValue="tick(item, false)">
-								{{ item.name }} <span v-if="item.amount" class="list__amount">{{ item.amount }}</span>
+								<span class="list__emoji" aria-hidden="true">{{ itemEmoji(item.name) }}</span><span>{{ item.name }}</span> <span v-if="item.amount" class="list__amount">{{ item.amount }}</span>
 							</NcCheckboxRadioSwitch>
 						</li>
 					</ul>
@@ -107,6 +110,7 @@ import ItemSidebar from './ItemSidebar.vue'
 import OrderSidebar from './OrderSidebar.vue'
 import { splitAmount } from './amount.ts'
 import { findCategory } from './categories.ts'
+import { categoryIcon, itemEmoji } from './icons.ts'
 import { createId } from './id.ts'
 
 const props = defineProps<{ store: Store }>()
@@ -198,6 +202,9 @@ function clear() {
 }
 
 h3 {
+	display: flex;
+	align-items: center;
+	gap: 4px;
 	margin: 16px 0 4px;
 	font-size: 16px;
 	font-weight: bold;
@@ -223,6 +230,12 @@ h3 {
 .list__check--done {
 	text-decoration: line-through;
 	color: var(--color-text-maxcontrast);
+}
+
+.list__emoji {
+	display: inline-block;
+	width: 1.8em;
+	font-size: 1.1em;
 }
 
 .list__amount {

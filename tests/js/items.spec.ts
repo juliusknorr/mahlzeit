@@ -8,6 +8,7 @@ import type { Category, Item } from '../../src/types.ts'
 import { describe, expect, it } from 'vitest'
 import { splitAmount } from '../../src/amount.ts'
 import { findCategory } from '../../src/categories.ts'
+import { itemEmoji } from '../../src/icons.ts'
 
 describe('splitAmount', () => {
 	it.each([
@@ -92,5 +93,24 @@ describe('findCategory', () => {
 	it('ignores categories that are gone', () => {
 		expect(findCategory({ name: 'Hefe', amount: '' }, [item({ categoryId: 'gone' })], categories)).toBe('dairy')
 		expect(findCategory({ name: 'Milch', amount: '' }, [], [])).toBe('')
+	})
+})
+
+describe('itemEmoji', () => {
+	it.each([
+		['Kartoffeln', '🥔'],
+		['Kirschtomaten', '🍅'],
+		['Apfelsaft', '🧃'],
+		['Kokosmilch', '🥥'],
+		['Hackfleisch', '🥩'],
+		['Eier', '🥚'],
+		['Reis', '🍚'],
+		['Eis', '🍨'],
+		['Kaffeebohnen', '☕'],
+		['Zahnpasta', '🪥'],
+		['Strawberries', '🍓'],
+		['Schrauben', undefined],
+	])('%s', (name, emoji) => {
+		expect(itemEmoji(name)).toBe(emoji)
 	})
 })
