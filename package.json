@@ -1,6 +1,6 @@
 {
 	"name": "mahlzeit",
-	"version": "0.5.1",
+	"version": "0.6.0",
 	"private": true,
 	"description": "Week plan and shopping list for Nextcloud",
 	"license": "AGPL-3.0-or-later",

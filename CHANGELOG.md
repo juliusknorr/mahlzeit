@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- Recipes: take a dish with its ingredients from a recipe link or the Cookbook app
+
 ## 0.5.1
 
 - Dishes have a Done button, ingredients are clearly optional
