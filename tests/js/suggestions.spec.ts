@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Item } from '../../src/types.ts'
+import type { Dish, Item } from '../../src/types.ts'
 
 import { describe, expect, it } from 'vitest'
-import { findFrequent, findMatches, itemHistory, openKeys } from '../../src/suggestions.ts'
+import { dishHistory, findFrequent, findMatches, itemHistory, openKeys } from '../../src/suggestions.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2027, 0, 1)
@@ -65,6 +65,32 @@ describe('findFrequent', () => {
 
 	it('has at most eight', () => {
 		expect(frequent(Array.from({ length: 40 }, (_, index) => bought(`Tee ${index % 20}`)))).toHaveLength(8)
+	})
+})
+
+describe('dishHistory', () => {
+	const dish = (title: string, day: string, fields: Partial<Dish> = {}): Dish => ({ id: `${++id}`, title, day, position: 1, ingredients: '', leftoversOf: '', deleted: false, ...fields })
+	const find = (dishes: Dish[], text: string, except = '') => findMatches(dishHistory(dishes, except), text).map(({ latest }) => [latest.title, latest.ingredients])
+
+	it('has every dish once, in the newest version', () => {
+		expect(find([
+			dish('lasagne', '2026-11-03', { ingredients: 'old' }),
+			dish('Lasagne', '2026-12-20', { ingredients: 'new' }),
+			dish('Lasagne', '2026-12-01', { ingredients: 'older' }),
+			dish('Gemüselasagne', '2026-12-01'),
+		], 'las')).toEqual([['Lasagne', 'new']])
+	})
+
+	it('knows removed dishes, but prefers one that stayed on the same day', () => {
+		const removed = dish('Pizza', '2026-12-20', { ingredients: 'removed', deleted: true })
+		expect(find([removed], 'pi')).toEqual([['Pizza', 'removed']])
+		expect(find([removed, dish('Pizza', '2026-12-20', { ingredients: 'stayed' })], 'pi')).toEqual([['Pizza', 'stayed']])
+	})
+
+	it('leaves out leftovers and the dish itself', () => {
+		const pizza = dish('Pizza', '2026-12-20')
+		expect(find([pizza], 'pi', pizza.id)).toEqual([])
+		expect(dishHistory([dish('', '2026-12-21', { leftoversOf: pizza.id })], '')).toEqual([])
 	})
 })
 

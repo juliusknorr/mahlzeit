@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Item } from './types.ts'
+import type { Dish, Item } from './types.ts'
 
 const HALF_LIFE = 60 * 24 * 60 * 60 * 1000
 const MAX_SUGGESTIONS = 5
@@ -53,6 +53,21 @@ export function collect<T>(uses: T[], name: (use: T) => string, time: (use: T) =
  */
 export function itemHistory(items: Item[]): Known<Item>[] {
 	return collect(items.filter(({ done, deleted }) => done || !deleted), ({ name }) => name, ({ createdAt }) => createdAt)
+}
+
+/**
+ * Dishes planned before, also past and removed ones. Leftovers have no title and ingredients of their own.
+ *
+ * @param dishes all known dishes
+ * @param except id of the dish that is being edited
+ */
+export function dishHistory(dishes: Dish[], except: string): Known<Dish>[] {
+	return collect(
+		dishes.filter(({ id, title, leftoversOf }) => id !== except && title !== '' && leftoversOf === ''),
+		({ title }) => title,
+		// Planned twice on one day: the one that was not removed
+		({ day, deleted }) => Date.parse(day) + (deleted ? 0 : 1),
+	)
 }
 
 /** @param items all known items */

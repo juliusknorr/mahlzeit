@@ -9,6 +9,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - Shopping list, grouped by category in the order of your store
 - "2 kg potatoes" is split into item and amount
 - Suggests what was bought before while typing, and has buttons for what is bought often
+- Suggests dishes planned before, with their ingredients
 - The category is guessed (English and German) and remembered when you change it
 - Works without a connection: changes are kept on the device and sent later
 - Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same week plan and list
