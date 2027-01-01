@@ -123,8 +123,8 @@ li {
 	list-style: none;
 }
 
-/* The row makes it win over the button style of the server */
-.day .dish {
+/* Doubled to win over the button style of the server. Not below .day: while dragging it hangs on the body */
+li .dish.dish {
 	display: block;
 	width: 100%;
 	min-height: 44px;
