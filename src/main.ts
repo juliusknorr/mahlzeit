@@ -1,0 +1,53 @@
+/*!
+ * SPDX-FileCopyrightText: 2027 Julius Knorr
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+import type { OCSResponse } from '@nextcloud/typings/ocs'
+import type { SyncResponse } from './types.ts'
+
+import { getCurrentUser } from '@nextcloud/auth'
+import axios from '@nextcloud/axios'
+import { generateOcsUrl } from '@nextcloud/router'
+import { createApp } from 'vue'
+import App from './App.vue'
+import { openDatabase, protectDatabases } from './db.ts'
+import { enableOffline } from './offline.ts'
+import { createStore } from './store.ts'
+
+const POLL_INTERVAL = 20_000
+
+protectDatabases()
+performance.setResourceTimingBufferSize(1000)
+
+const userId = getCurrentUser()!.uid
+const tabs = 'BroadcastChannel' in window ? new BroadcastChannel(`mahlzeit-${userId}`) : undefined
+const store = createStore({
+	db: await openDatabase(userId),
+	async send(body) {
+		// The header replaces the request token, which is outdated when the page comes from the cache
+		const { data } = await axios.post<OCSResponse<SyncResponse>>(generateOcsUrl('/apps/mahlzeit/api/v1/sync'), body, {
+			headers: { 'OCS-APIRequest': 'true' },
+			timeout: 15_000,
+		})
+		return data.ocs.data
+	},
+	lock: navigator.locks ? async (task) => { await navigator.locks.request(`mahlzeit-${userId}`, task) } : undefined,
+	announce: () => tabs?.postMessage(null),
+})
+tabs?.addEventListener('message', () => store.load())
+
+await store.load()
+createApp(App, { store }).mount('#mahlzeit')
+store.sync()
+
+const syncIfVisible = () => document.visibilityState === 'visible' && store.sync()
+window.addEventListener('online', syncIfVisible)
+document.addEventListener('visibilitychange', syncIfVisible)
+setInterval(syncIfVisible, POLL_INTERVAL)
+
+if (document.readyState === 'complete') {
+	enableOffline()
+} else {
+	window.addEventListener('load', enableOffline)
+}

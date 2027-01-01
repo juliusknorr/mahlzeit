@@ -1,0 +1,110 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: sudo apt-get install -y --no-install-recommends libxml2-utils
+      - run: make manifest
+      - run: make package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: build/*.tar.gz
+
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: composer install --no-progress
+      - run: find appinfo lib templates tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: composer cs:check
+        env:
+          PHP_CS_FIXER_IGNORE_ENV: 1
+      - run: composer psalm
+
+  nextcloud:
+    name: Nextcloud 35 (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [mysql, pgsql]
+    services:
+      mysql:
+        image: mariadb:11.4
+        env: { MARIADB_ROOT_PASSWORD: nextcloud, MARIADB_DATABASE: nextcloud, MARIADB_USER: nextcloud, MARIADB_PASSWORD: nextcloud }
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
+      pgsql:
+        image: postgres:17-alpine
+        env: { POSTGRES_DB: nextcloud, POSTGRES_USER: nextcloud, POSTGRES_PASSWORD: nextcloud }
+        ports: ['5432:5432']
+        options: --health-cmd=pg_isready --health-interval=5s --health-retries=20
+    steps:
+      - run: git clone --depth 1 --recurse-submodules --shallow-submodules -b stable35 https://github.com/nextcloud/server .
+      - uses: actions/checkout@v4
+        with:
+          path: apps/mahlzeit
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, zip, intl, mbstring, pdo_mysql, pdo_pgsql
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build
+        working-directory: apps/mahlzeit
+        run: |
+          composer install --no-progress
+          npm ci --ignore-scripts
+          npm run build
+          npx playwright install --with-deps --only-shell chromium
+      - name: Install Nextcloud
+        env:
+          OC_PASS: Test-Pass-123
+        run: |
+          php occ maintenance:install --database=${{ matrix.database }} --database-host=127.0.0.1 --database-name=nextcloud --database-user=nextcloud --database-pass=nextcloud --admin-user=admin --admin-pass=admin
+          php occ app:enable mahlzeit
+          php occ app:disable firstrunwizard
+          php occ user:add --password-from-env anna
+          php occ user:add --password-from-env ben
+          php occ user:setting anna core lang de
+      - name: PHP tests
+        working-directory: apps/mahlzeit
+        run: composer test
+      - name: Browser tests
+        run: |
+          PHP_CLI_SERVER_WORKERS=8 php -S localhost:8080 >/tmp/server.log 2>&1 &
+          cd apps/mahlzeit && npm run e2e
+      - if: failure()
+        run: tail -n 50 data/nextcloud.log
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: traces-${{ matrix.database }}
+          path: apps/mahlzeit/test-results

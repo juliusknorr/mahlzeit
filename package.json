@@ -1,0 +1,47 @@
+{
+	"name": "mahlzeit",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Week plan and shopping list for Nextcloud",
+	"license": "AGPL-3.0-or-later",
+	"type": "module",
+	"scripts": {
+		"build": "vite --mode production build",
+		"e2e": "playwright test",
+		"l10n": "node scripts/l10n.mjs",
+		"lint": "eslint",
+		"test": "vitest run",
+		"typecheck": "vue-tsc",
+		"watch": "vite --mode development build --watch"
+	},
+	"browserslist": [
+		"extends @nextcloud/browserslist-config"
+	],
+	"dependencies": {
+		"@mdi/js": "^7.4.47",
+		"@nextcloud/auth": "^2.6.0",
+		"@nextcloud/axios": "^2.6.0",
+		"@nextcloud/l10n": "^3.5.0",
+		"@nextcloud/router": "^3.2.0",
+		"@nextcloud/vue": "^9.15.0",
+		"vue": "^3.5.49"
+	},
+	"devDependencies": {
+		"@nextcloud/browserslist-config": "^2.2.0",
+		"@nextcloud/eslint-config": "^9.1.0",
+		"@nextcloud/typings": "^1.10.0",
+		"@nextcloud/vite-config": "^2.5.4",
+		"@playwright/test": "^1.66.1",
+		"@types/node": "^26.6.12",
+		"@vue/tsconfig": "^0.9.1",
+		"eslint": "^10.17.0",
+		"fake-indexeddb": "^6.2.9",
+		"typescript": "^5.9.3",
+		"vite": "^7.3.8",
+		"vitest": "^5.1.2",
+		"vue-tsc": "^3.4.5"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}

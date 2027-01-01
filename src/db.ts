@@ -1,0 +1,108 @@
+/*!
+ * SPDX-FileCopyrightText: 2027 Julius Knorr
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+import type { Base, Queued } from './types.ts'
+
+const PREFIX = 'mahlzeit-'
+
+export interface Stored {
+	base: Base
+	queue: Queued[]
+}
+
+export interface Database {
+	load(): Promise<Stored>
+	add(changes: Queued[]): Promise<void>
+	/** Saves what the server confirmed and removes the sent changes, both or nothing */
+	commit(base: Base, sent: number[]): Promise<void>
+}
+
+/** A state without anything in it, before the first sync */
+export function emptyBase(): Base {
+	return { household: null, revision: 0, items: {}, categories: {} }
+}
+
+/** Used when the browser offers no storage (private window): works, but forgets on reload */
+export function memoryDatabase(): Database {
+	let base = emptyBase()
+	let queue: Queued[] = []
+	return {
+		load: async () => ({ base, queue: [...queue] }),
+		add: async (changes) => {
+			queue.push(...changes)
+		},
+		commit: async (confirmed, sent) => {
+			base = confirmed
+			queue = queue.filter(({ key }) => !sent.includes(key))
+		},
+	}
+}
+
+function finished(transaction: IDBTransaction): Promise<void> {
+	return new Promise((resolve, reject) => {
+		transaction.oncomplete = () => resolve()
+		transaction.onabort = () => reject(transaction.error)
+	})
+}
+
+function open(name: string): Promise<IDBDatabase> {
+	return new Promise((resolve, reject) => {
+		const request = indexedDB.open(name, 1)
+		request.onupgradeneeded = () => {
+			request.result.createObjectStore('base')
+			request.result.createObjectStore('queue', { keyPath: 'key' })
+		}
+		request.onsuccess = () => resolve(request.result)
+		request.onerror = () => reject(request.error)
+		// Safari sometimes never answers
+		setTimeout(() => reject(new Error('IndexedDB did not answer')), 3000)
+	})
+}
+
+/**
+ * When a session has ended, Nextcloud deletes all databases of the browser and opens the login page
+ * (checkLoginStatus in core/src/session). That would also delete changes that are not sent yet, so it
+ * does not get to see ours. Signing out on purpose still removes everything.
+ */
+export function protectDatabases() {
+	const databases = globalThis.indexedDB?.databases?.bind(indexedDB)
+	if (databases) {
+		indexedDB.databases = async () => (await databases()).filter(({ name }) => !name?.startsWith(PREFIX))
+	}
+}
+
+/**
+ * Every account has its own database, so nobody sees the list of someone else on a shared device
+ *
+ * @param userId signed-in account
+ */
+export async function openDatabase(userId: string): Promise<Database> {
+	let db: IDBDatabase
+	try {
+		db = await open(PREFIX + userId)
+	} catch {
+		return memoryDatabase()
+	}
+	return {
+		async load() {
+			const transaction = db.transaction(['base', 'queue'])
+			const base = transaction.objectStore('base').get('base')
+			const queue = transaction.objectStore('queue').getAll()
+			await finished(transaction)
+			return { base: base.result ?? emptyBase(), queue: queue.result }
+		},
+		async add(changes) {
+			const transaction = db.transaction('queue', 'readwrite')
+			changes.forEach((change) => transaction.objectStore('queue').put(change))
+			await finished(transaction)
+		},
+		async commit(base, sent) {
+			const transaction = db.transaction(['base', 'queue'], 'readwrite')
+			transaction.objectStore('base').put(base, 'base')
+			sent.forEach((key) => transaction.objectStore('queue').delete(key))
+			await finished(transaction)
+		},
+	}
+}

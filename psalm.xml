@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!--
+  - SPDX-FileCopyrightText: 2027 Julius Knorr
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<psalm
+	errorLevel="2"
+	findUnusedCode="false"
+	phpVersion="8.3"
+	resolveFromConfigFile="true"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns="https://getpsalm.org/schema/config"
+	xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd">
+	<projectFiles>
+		<directory name="lib" />
+	</projectFiles>
+	<extraFiles>
+		<directory name="vendor/nextcloud/ocp" />
+	</extraFiles>
+	<issueHandlers>
+		<MissingOverrideAttribute errorLevel="suppress" />
+		<ClassMustBeFinal errorLevel="suppress" />
+		<PropertyNotSetInConstructor errorLevel="suppress" />
+		<!-- TTransactional is a trait of the server, its internals are not in nextcloud/ocp -->
+		<UndefinedClass><errorLevel type="suppress"><directory name="vendor/nextcloud/ocp" /></errorLevel></UndefinedClass>
+		<InvalidThrow><errorLevel type="suppress"><directory name="vendor/nextcloud/ocp" /></errorLevel></InvalidThrow>
+		<UndefinedFunction><errorLevel type="suppress"><directory name="vendor/nextcloud/ocp" /></errorLevel></UndefinedFunction>
+	</issueHandlers>
+</psalm>

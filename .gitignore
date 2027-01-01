@@ -1,0 +1,8 @@
+/build/
+/css/
+/js/
+/node_modules/
+/playwright-report/
+/test-results/
+/vendor/
+.php-cs-fixer.cache

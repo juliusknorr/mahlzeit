@@ -1,0 +1,5 @@
+# Changelog
+
+## 0.1.0
+
+- Shopping list with categories, amounts, store order, offline use and sync between devices of one account

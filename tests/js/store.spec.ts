@@ -1,0 +1,204 @@
+/*!
+ * SPDX-FileCopyrightText: 2027 Julius Knorr
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+import type { Change, SyncResponse } from '../../src/types.ts'
+
+import { IDBFactory } from 'fake-indexeddb'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { memoryDatabase, openDatabase } from '../../src/db.ts'
+import { createStore } from '../../src/store.ts'
+
+type Row = Record<string, unknown> & { id: string, revision: number }
+
+/** Does what lib/Service/SyncService.php does, as far as the devices can tell */
+class FakeServer {
+	household = '1'
+	revision = 1
+	rows = { item: new Map<string, Row>(), category: new Map<string, Row>() }
+	requests: number[] = []
+	/** Throws before or after saving */
+	failure?: { when: 'before' | 'after', error: unknown }
+
+	send = async (body: { household: string | null, since: number, changes: Change[] }): Promise<SyncResponse> => {
+		await Promise.resolve()
+		const { failure } = this
+		if (failure?.when === 'before') {
+			throw failure.error
+		}
+		this.requests.push(body.changes.length)
+		let { since, changes } = body
+		if (body.household !== null && body.household !== this.household) {
+			since = 0
+			changes = []
+		}
+		if (changes.length > 0) {
+			this.revision++
+		}
+		for (const { type, id, fields } of changes) {
+			const empty = type === 'item' ? { name: '', amount: '', categoryId: '', done: false, createdAt: 0, deleted: false } : { name: '', position: 0, deleted: false }
+			this.rows[type].set(id, { ...empty, ...this.rows[type].get(id), ...fields, id, revision: this.revision })
+		}
+		if (failure?.when === 'after') {
+			throw failure.error
+		}
+		const newer = (type: 'item' | 'category') => [...this.rows[type].values()].filter(({ revision }) => revision > since)
+		return { household: this.household, revision: this.revision, reset: since === 0, items: newer('item'), categories: newer('category') } as unknown as SyncResponse
+	}
+}
+
+const offline = new Error('Network Error')
+const add = (id: string, name = id): Change => ({ type: 'item', id, fields: { name, createdAt: 1 } })
+
+describe('store', () => {
+	let server: FakeServer
+	const device = (db = memoryDatabase()) => createStore({ db, send: server.send })
+	const names = (store: ReturnType<typeof device>) => store.items.value.map(({ name }) => name)
+
+	beforeEach(() => {
+		server = new FakeServer()
+	})
+
+	it('shows a change before the server answers', () => {
+		const store = device()
+		store.change(add('milk'))
+		expect(names(store)).toEqual(['milk'])
+		expect(store.pending.value).toBe(1)
+	})
+
+	it('brings changes to the other device', async () => {
+		const [a, b] = [device(), device()]
+		await a.change(add('milk'))
+		await b.sync()
+		expect(names(b)).toEqual(['milk'])
+		await b.change({ type: 'item', id: 'milk', fields: { done: true } })
+		await a.sync()
+		expect(a.items.value[0]!.done).toBe(true)
+		expect(a.pending.value).toBe(0)
+	})
+
+	it('keeps changes while offline and sends them later in order', async () => {
+		const store = device()
+		server.failure = { when: 'before', error: offline }
+		await store.change(add('milk'))
+		await store.change({ type: 'item', id: 'milk', fields: { name: 'oat milk' } })
+		expect(store.status.value).toBe('offline')
+		expect(names(store)).toEqual(['oat milk'])
+		expect(store.pending.value).toBe(2)
+
+		server.failure = undefined
+		await store.sync()
+		expect(store.status.value).toBe('ok')
+		expect(store.pending.value).toBe(0)
+		expect(server.rows.item.get('milk')!.name).toBe('oat milk')
+	})
+
+	it('does no harm when the answer gets lost and the change is sent again', async () => {
+		const store = device()
+		server.failure = { when: 'after', error: offline }
+		await store.change(add('milk'))
+		expect(store.pending.value).toBe(1)
+		server.failure = undefined
+		await store.sync()
+		expect(names(store)).toEqual(['milk'])
+		expect(server.rows.item.size).toBe(1)
+	})
+
+	it('merges different fields changed on two devices', async () => {
+		const [a, b] = [device(), device()]
+		await a.change(add('milk'))
+		await b.sync()
+		server.failure = { when: 'before', error: offline }
+		await a.change({ type: 'item', id: 'milk', fields: { amount: '2 l' } })
+		await b.change({ type: 'item', id: 'milk', fields: { done: true } })
+		server.failure = undefined
+		await a.sync()
+		await b.sync()
+		await a.sync()
+		expect(a.items.value[0]).toMatchObject({ amount: '2 l', done: true })
+		expect(b.items.value[0]).toMatchObject({ amount: '2 l', done: true })
+	})
+
+	it.each([[401, 'signedOut'], [500, 'error'], [429, 'error']])('status %i means %s, changes stay', async (status, expected) => {
+		const store = device()
+		server.failure = { when: 'before', error: { response: { status } } }
+		await store.change(add('milk'))
+		expect(store.status.value).toBe(expected)
+		expect(store.pending.value).toBe(1)
+	})
+
+	it('sends a long queue in parts', async () => {
+		const store = device()
+		server.failure = { when: 'before', error: offline }
+		await store.change(...Array.from({ length: 450 }, (_, i) => add(`item-${i}`)))
+		server.failure = undefined
+		await store.sync()
+		expect(server.requests).toEqual([200, 200, 50])
+		expect(store.items.value).toHaveLength(450)
+	})
+
+	it('sends changes made during a running sync', async () => {
+		const store = device()
+		const first = store.change(add('milk'))
+		store.change(add('bread'))
+		await first
+		expect([...server.rows.item.keys()]).toEqual(['milk', 'bread'])
+		expect(store.pending.value).toBe(0)
+	})
+
+	it('starts again when the account is in another household', async () => {
+		const store = device()
+		await store.change(add('milk'))
+		server.household = '2'
+		server.rows.item.clear()
+		await store.sync()
+		expect(names(store)).toEqual([])
+	})
+
+	it('hides removed items but remembers them', async () => {
+		const store = device()
+		await store.change(add('milk'))
+		await store.change({ type: 'item', id: 'milk', fields: { deleted: true } })
+		expect(names(store)).toEqual([])
+		expect(store.allItems.value).toHaveLength(1)
+	})
+
+	describe('on the device', () => {
+		beforeEach(() => {
+			globalThis.indexedDB = new IDBFactory()
+		})
+
+		it('survives a restart while offline', async () => {
+			const store = device(await openDatabase('anna'))
+			await store.change(add('milk'))
+			server.failure = { when: 'before', error: offline }
+			await store.change(add('bread'))
+
+			const restarted = device(await openDatabase('anna'))
+			await restarted.load()
+			expect(names(restarted)).toEqual(['bread', 'milk'])
+			expect(restarted.ready.value).toBe(true)
+			server.failure = undefined
+			await restarted.sync()
+			expect(server.rows.item.has('bread')).toBe(true)
+			expect((await (await openDatabase('anna')).load()).queue).toEqual([])
+		})
+
+		it('keeps accounts apart', async () => {
+			await device(await openDatabase('anna')).change(add('milk'))
+			const other = device(await openDatabase('ben'))
+			await other.load()
+			expect(names(other)).toEqual([])
+		})
+
+		it('sends what another tab has left behind', async () => {
+			server.failure = { when: 'before', error: offline }
+			await device(await openDatabase('anna')).change(add('milk'))
+			server.failure = undefined
+			const tab = device(await openDatabase('anna'))
+			await tab.sync()
+			expect(names(tab)).toEqual(['milk'])
+		})
+	})
+})

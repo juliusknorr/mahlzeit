@@ -1,0 +1,30 @@
+# Mahlzeit
+
+Nextcloud 35 app. PHP 8.3, Vue 3 with TypeScript, `@nextcloud/vue`.
+
+## Commands
+- Setup: `npm ci`, `composer install`
+- Build: `npm run build` (writes `js/` and `css/`, never edit or commit them)
+- Check: `npm run lint`, `npm run typecheck`, `npm test`, `composer cs:check`, `composer psalm`, `make manifest`
+- PHP tests need a Nextcloud with the app installed: as `www-data` in `<server>/apps/mahlzeit` run `php vendor/bin/phpunit -c tests/phpunit.xml`. `NEXTCLOUD_ROOT` if the app is mounted from elsewhere
+- Browser tests: `NEXTCLOUD_URL=... npm run e2e`, accounts `anna` (German) and `ben` with `Test-Pass-123`. `PRETTY_URLS=1` if the server has no `/index.php/` in its links. `.github/workflows/checks.yml` shows the whole setup
+- Package: `make package` from a clean checkout
+
+Do not claim a suite passes that could not run.
+
+## How the sync works
+- `src/store.ts` is the client, `lib/Service/SyncService.php` the server. One endpoint, `POST /ocs/v2.php/apps/mahlzeit/api/v1/sync`
+- Changes set values, they never add up, so sending one twice is harmless. Keep it that way
+- Every write raises the revision of the household, which also locks it. Devices ask for everything after the last revision they know
+- The server skips changes it does not understand. Refusing them would block the queue of a device for good
+- Removed rows stay with `deleted_at`, other devices need to hear about them, and they remember the category of a name
+
+## Rules
+- Texts go through `t()` or `$this->l->t()`. Add the German text to `l10n/de.json`, then `npm run l10n` (the other files in `l10n/` are generated). Avoid "du" and "Sie"
+- Starter category ids in `SyncService` and the words in `src/categories.ts` belong together
+- Migrations that ran on a server are never changed, add a new one and raise the version
+- `src/db.ts` protects the database from the cleanup Nextcloud does when a session ends. A browser test covers it
+
+## Known debt
+- Removed rows are never purged yet
+- Two writes at the same moment can fail on SQLite ("database is locked"), the device tries again
