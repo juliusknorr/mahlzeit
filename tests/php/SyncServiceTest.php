@@ -64,7 +64,7 @@ class SyncServiceTest extends TestCase {
 		$first = $this->send($this->anna);
 		$this->assertTrue($first['reset']);
 		$this->assertSame([], $first['items']);
-		$this->assertCount(8, $first['categories']);
+		$this->assertCount(10, $first['categories']);
 		$this->assertContains('produce', array_column($first['categories'], 'id'));
 		$this->assertSame($first['household'], $this->send($this->anna)['household']);
 	}
@@ -72,7 +72,7 @@ class SyncServiceTest extends TestCase {
 	public function testSavesAnItem(): void {
 		$result = $this->send($this->anna, self::item('a', ['name' => ' Milch ', 'amount' => '2 l', 'categoryId' => 'dairy', 'done' => false, 'createdAt' => 1798836665203]));
 		$this->assertSame([[
-			'id' => 'a', 'name' => 'Milch', 'amount' => '2 l', 'categoryId' => 'dairy', 'dishId' => '', 'done' => false, 'createdAt' => 1798836665203, 'deleted' => false,
+			'id' => 'a', 'name' => 'Milch', 'amount' => '2 l', 'categoryId' => 'dairy', 'dishId' => '', 'picture' => '', 'done' => false, 'createdAt' => 1798836665203, 'deleted' => false,
 		]], $result['items']);
 	}
 
@@ -123,12 +123,12 @@ class SyncServiceTest extends TestCase {
 		$this->send($this->ben, self::item('b', ['name' => 'Brot']));
 		$result = $this->service->sync($this->ben, $anna['household'], 1, [
 			self::item('a', ['name' => 'Milch']),
-			['type' => 'category', 'id' => 'pets', 'fields' => ['name' => 'Haustier']],
+			['type' => 'category', 'id' => 'own', 'fields' => ['name' => 'Haustier']],
 		]);
 		$this->assertNotSame($anna['household'], $result['household']);
 		$this->assertTrue($result['reset']);
 		$this->assertEqualsCanonicalizing(['Brot', 'Milch'], array_column($result['items'], 'name'));
-		$this->assertNotContains('pets', array_column($result['categories'], 'id'));
+		$this->assertNotContains('own', array_column($result['categories'], 'id'));
 		$this->assertSame([], $this->send($this->anna)['items']);
 	}
 
@@ -165,6 +165,14 @@ class SyncServiceTest extends TestCase {
 		$result = $this->service->sync($this->anna, null, 0, [$change, self::item('good', ['name' => 'Milch'])]);
 		$this->assertSame(['good'], array_column($result['items'], 'id'));
 		$this->assertSame([], $result['dishes']);
+	}
+
+	public function testPicture(): void {
+		$item = $this->send($this->anna, self::item('a', ['name' => 'Lauch', 'picture' => 'leafy-green']))['items'][0];
+		$this->assertSame('leafy-green', $item['picture']);
+		// Nothing but a name ends up in the style of the page
+		$this->assertSame('leafy-green', $this->send($this->anna, self::item('a', ['picture' => 'x") url(']))['items'][0]['picture']);
+		$this->assertSame('', $this->send($this->anna, self::item('a', ['picture' => '']))['items'][0]['picture']);
 	}
 
 	public function testShortensLongTexts(): void {

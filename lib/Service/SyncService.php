@@ -20,7 +20,7 @@ use OCP\IL10N;
  * Devices send field values ("done = yes"), never steps ("add 1"), so a repeated request does no harm.
  * Changes that make no sense are skipped instead of refused: a device must never get stuck on one of them.
  *
- * @psalm-type MahlzeitItem = array{id: string, name: string, amount: string, categoryId: string, dishId: string, done: bool, createdAt: int, deleted: bool}
+ * @psalm-type MahlzeitItem = array{id: string, name: string, amount: string, categoryId: string, dishId: string, picture: string, done: bool, createdAt: int, deleted: bool}
  * @psalm-type MahlzeitCategory = array{id: string, name: string, position: float, deleted: bool}
  * @psalm-type MahlzeitDish = array{id: string, day: string, position: float, title: string, ingredients: string, leftoversOf: string, deleted: bool}
  * @psalm-type MahlzeitSync = array{household: string, revision: int, reset: bool, items: list<MahlzeitItem>, categories: list<MahlzeitCategory>, dishes: list<MahlzeitDish>}
@@ -104,6 +104,7 @@ class SyncService {
 				'amount' => (string)$item['amount'],
 				'category_id' => (string)($ids[$category] ?? $idsByName[$key((string)($names[$category] ?? ''))] ?? ''),
 				'dish_id' => (string)$item['dish_id'],
+				'picture' => (string)$item['picture'],
 				'done' => false,
 				'created_at' => (int)$item['created_at'],
 				'revision' => $revision,
@@ -166,6 +167,8 @@ class SyncService {
 			'frozen' => $this->l->t('Frozen food'),
 			'drinks' => $this->l->t('Drinks'),
 			'household' => $this->l->t('Household and care'),
+			'pets' => $this->l->t('Pets'),
+			'home' => $this->l->t('Home and garden'),
 		];
 	}
 
@@ -240,6 +243,10 @@ class SyncService {
 		if (is_string($fields['dishId'] ?? null)) {
 			$values['dish_id'] = mb_substr($fields['dishId'], 0, 36);
 		}
+		// Names of src/pictures.json, the devices ignore those they do not know
+		if (is_string($fields['picture'] ?? null) && preg_match('/^[a-z0-9-]{0,32}$/D', $fields['picture']) === 1) {
+			$values['picture'] = $fields['picture'];
+		}
 		if (is_bool($fields['done'] ?? null)) {
 			$values['done'] = $fields['done'];
 		}
@@ -290,6 +297,7 @@ class SyncService {
 			'amount' => (string)$row['amount'],
 			'categoryId' => (string)$row['category_id'],
 			'dishId' => (string)$row['dish_id'],
+			'picture' => (string)$row['picture'],
 			'done' => (bool)$row['done'],
 			'createdAt' => (int)$row['created_at'],
 			'deleted' => $row['deleted_at'] !== null,

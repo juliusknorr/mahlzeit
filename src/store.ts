@@ -11,7 +11,7 @@ import { emptyBase } from './db.ts'
 
 /** Also in lib/Controller/SyncController.php */
 const MAX_CHANGES = 200
-const NEW_ITEM: Item = { id: '', name: '', amount: '', categoryId: '', dishId: '', done: false, createdAt: 0, deleted: false }
+const NEW_ITEM: Item = { id: '', name: '', amount: '', categoryId: '', dishId: '', done: false, picture: '', createdAt: 0, deleted: false }
 const NEW_CATEGORY: Category = { id: '', name: '', position: 0, deleted: false }
 const NEW_DISH: Dish = { id: '', day: '', position: 0, title: '', ingredients: '', leftoversOf: '', deleted: false }
 

@@ -4,6 +4,7 @@
  */
 
 import { generateUrl } from '@nextcloud/router'
+import { pictureSheet } from './pictures.ts'
 
 const CACHE = 'mahlzeit-shell'
 const ASSET = /\.(?:m?js|css|svg|png|webp|jpe?g|ico|woff2?)$|\/apps\/theming\//
@@ -14,8 +15,8 @@ const ASSET = /\.(?:m?js|css|svg|png|webp|jpe?g|ico|woff2?)$|\/apps\/theming\//
  */
 async function savePage() {
 	const page = new URL(generateUrl('/apps/mahlzeit/'), location.href).href
-	const assets = performance.getEntriesByType('resource')
-		.map(({ name }) => name)
+	// The pictures always, even if the list is empty right now
+	const assets = [...performance.getEntriesByType('resource').map(({ name }) => name), new URL(pictureSheet(), location.href).href]
 		.filter((url) => url.startsWith(`${location.origin}/`) && ASSET.test(new URL(url).pathname))
 
 	const response = await fetch(page, { redirect: 'manual' })

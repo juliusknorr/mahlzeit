@@ -35,7 +35,11 @@
 				:aria-selected="index === active"
 				:aria-disabled="suggestion.disabled"
 				@click="choose(suggestion)">
-				<span v-if="suggestion.emoji !== undefined" class="suggest__emoji" aria-hidden="true">{{ suggestion.emoji }}</span>
+				<ItemPicture
+					v-if="suggestion.picture"
+					class="suggest__picture"
+					:name="suggestion.name"
+					v-bind="suggestion.picture" />
 				<span class="suggest__name">{{ suggestion.name }}</span>
 				<span v-if="suggestion.hint" class="suggest__hint">{{ suggestion.hint }}</span>
 			</li>
@@ -47,12 +51,13 @@
 import { t } from '@nextcloud/l10n'
 import { computed, ref, useId } from 'vue'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import ItemPicture from './ItemPicture.vue'
 
 export interface Suggestion {
 	key: string
 	name: string
-	/** Empty keeps the place, so the names stay in line */
-	emoji?: string
+	/** For groceries: what ItemPicture needs besides the name */
+	picture?: { categoryId: string, chosen?: string }
 	hint?: string
 	/** Is shown, but can't be chosen */
 	disabled?: boolean
@@ -157,9 +162,8 @@ function choose(suggestion: Suggestion) {
 	cursor: inherit;
 }
 
-.suggest__emoji {
-	width: 1.5em;
-	font-size: 1.1em;
+.suggest__picture {
+	--picture-size: 32px;
 }
 
 .suggest__name {

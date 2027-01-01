@@ -11,7 +11,7 @@ import { dishHistory, findFrequent, findMatches, itemHistory, openKeys } from '.
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2027, 0, 1)
 let id = 0
-const bought = (name: string, daysAgo = 1, fields: Partial<Item> = {}): Item => ({ id: `${++id}`, name, amount: '', categoryId: '', done: true, createdAt: NOW - daysAgo * DAY, dishId: '', deleted: true, ...fields })
+const bought = (name: string, daysAgo = 1, fields: Partial<Item> = {}): Item => ({ id: `${++id}`, name, amount: '', categoryId: '', picture: '', done: true, createdAt: NOW - daysAgo * DAY, dishId: '', deleted: true, ...fields })
 const names = (known: { latest: Item }[]) => known.map(({ latest }) => latest.name)
 const match = (items: Item[], text: string) => names(findMatches(itemHistory(items), text))
 const frequent = (items: Item[]) => names(findFrequent(itemHistory(items), openKeys(items)))

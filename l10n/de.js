@@ -85,5 +85,15 @@ OC.L10N.register("mahlzeit", {
 	"Plan leftovers": "Reste einplanen",
 	"Remove dish": "Gericht entfernen",
 	"Remove dish and leftovers": "Gericht und Reste entfernen",
-	"Remove leftovers": "Reste entfernen"
+	"Remove leftovers": "Reste entfernen",
+	"Change picture": "Bild ändern",
+	"Search pictures": "Bilder suchen",
+	"Automatic": "Automatisch",
+	"No picture": "Kein Bild",
+	"Pictures": "Bilder",
+	"No picture found": "Kein Bild gefunden",
+	"Show as list": "Als Liste anzeigen",
+	"Show as tiles": "Als Kacheln anzeigen",
+	"Pets": "Haustiere",
+	"Home and garden": "Haus und Garten"
 }, "nplurals=2; plural=(n != 1);");

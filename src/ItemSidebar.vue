@@ -26,6 +26,11 @@
 					{{ t('mahlzeit', 'Remembered for the next time') }}
 				</p>
 			</div>
+			<PicturePicker
+				:name="name"
+				:categoryId="categoryId"
+				:chosen="chosen"
+				@choose="choosePicture" />
 			<NcButton type="submit" variant="primary" wide>
 				{{ t('mahlzeit', 'Done') }}
 			</NcButton>
@@ -41,10 +46,12 @@ import type { Store } from './store.ts'
 import type { Item } from './types.ts'
 
 import { t } from '@nextcloud/l10n'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import PicturePicker from './PicturePicker.vue'
+import { chosenPictures } from './pictures.ts'
 
 const props = defineProps<{ store: Store, item: Item }>()
 const emit = defineEmits<{ close: [] }>()
@@ -62,6 +69,15 @@ function save() {
 		props.store.change({ type: 'item', id: props.item.id, fields })
 		saved = next
 	}
+}
+
+const chosen = computed(() => chosenPictures(props.store.allItems.value).get(name.value.trim().toLowerCase()))
+
+/** Counts for the name, so items with the same name that have a choice already follow */
+function choosePicture(picture: string) {
+	const key = name.value.trim().toLowerCase()
+	const same = props.store.allItems.value.filter((item) => item.id !== props.item.id && item.picture && item.name.toLowerCase() === key)
+	props.store.change(...[props.item, ...same].map(({ id }) => ({ type: 'item' as const, id, fields: { picture } })))
 }
 
 function remove() {

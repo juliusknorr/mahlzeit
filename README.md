@@ -15,6 +15,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same week plan and list
 - Changes show up on the other devices at once if the server has [notify_push](https://github.com/nextcloud/notify_push), otherwise within 20 seconds
 - Can be installed on the home screen of a phone
+- List or tiles, with a picture for common groceries and household items. You can choose another picture per item
 - English and German
 
 ## Good to know
@@ -28,4 +29,4 @@ Week plan and shopping list for a household, as a Nextcloud app.
 
 ## Development
 
-See [AGENTS.md](AGENTS.md). Licence: AGPL-3.0-or-later.
+See [AGENTS.md](AGENTS.md). Pictures: [credits](img/CREDITS.md). Licence: AGPL-3.0-or-later.
