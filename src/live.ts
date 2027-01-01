@@ -8,7 +8,8 @@ import type { Options, Store } from './store.ts'
 import { listen } from '@nextcloud/notify_push'
 
 /** Also in lib/Service/PushService.php */
-const EVENT = 'mahlzeit_sync'
+const SYNC_EVENT = 'mahlzeit_sync'
+const PEOPLE_EVENT = 'mahlzeit_people'
 const POLL_INTERVAL = 20_000
 /** With push, in case a signal got lost */
 const SLOW_POLL_INTERVAL = 300_000
@@ -71,8 +72,9 @@ export function countEchoes(send: Options['send']) {
  *
  * @param store store to keep up to date
  * @param isEcho tells whether a signal belongs to an own change
+ * @param onPeople called when members or invitations have changed
  */
-export function keepFresh(store: Pick<Store, 'sync' | 'status'>, isEcho: () => boolean) {
+export function keepFresh(store: Pick<Store, 'sync' | 'status'>, isEcho: () => boolean, onPeople?: () => void) {
 	let listening = false
 	let connection: unknown
 	let nextPoll = 0
@@ -88,7 +90,7 @@ export function keepFresh(store: Pick<Store, 'sync' | 'status'>, isEcho: () => b
 		// Not earlier: without a connection or session the library fails and never tries again
 		if (!listening && store.status.value === 'ok') {
 			listening = true
-			listen(EVENT, onSignal)
+			listenToAll()
 		}
 	}
 
@@ -96,6 +98,13 @@ export function keepFresh(store: Pick<Store, 'sync' | 'status'>, isEcho: () => b
 		if (document.visibilityState === 'visible') {
 			sync()
 		}
+	}
+
+	function listenToAll() {
+		if (onPeople) {
+			listen(PEOPLE_EVENT, onPeople)
+		}
+		listen(SYNC_EVENT, onSignal)
 	}
 
 	function onSignal() {
@@ -112,8 +121,9 @@ export function keepFresh(store: Pick<Store, 'sync' | 'status'>, isEcho: () => b
 		const waiting = window._notify_push_ws === true ? window._notify_push_error_count : undefined
 		if (waiting !== undefined && waiting === attempt) {
 			window._notify_push_ws = null
-			delete window._notify_push_listeners?.[EVENT]
-			listen(EVENT, onSignal)
+			delete window._notify_push_listeners?.[SYNC_EVENT]
+			delete window._notify_push_listeners?.[PEOPLE_EVENT]
+			listenToAll()
 			attempt = undefined
 		} else {
 			attempt = waiting

@@ -77,12 +77,13 @@ import ShareSidebar from './ShareSidebar.vue'
 import ShoppingList from './ShoppingList.vue'
 import WeekPlan from './WeekPlan.vue'
 import { createId } from './id.ts'
+import { useChoice } from './view.ts'
 import { addDays, toDay } from './week.ts'
 
 const props = defineProps<{ store: Store, household: HouseholdStore }>()
 
 /** Only matters on narrow screens, wide ones show both */
-const tab = ref<'week' | 'list'>('week')
+const tab = useChoice('tab', ['week', 'list'])
 /** Number of days to show */
 const days = ref(7)
 /** Id of the open dish or item, "order" or "share" */

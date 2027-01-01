@@ -118,3 +118,13 @@ test('connects after a start without a connection', async ({ browser }) => {
 	await add(laptop, name)
 	await expect(item(phone, name)).toBeVisible(PUSHED)
 })
+
+test('shows an invitation at once', async ({ browser }) => {
+	await api(browser, 'anna', 'DELETE', 'household')
+	const { page } = await open(browser, 'anna')
+	await connected(page)
+	await api(browser, 'ben', 'POST', 'household/invited', { userId: 'anna' })
+	await expect(page.getByRole('button', { name: 'Annehmen' })).toBeVisible(PUSHED)
+	await api(browser, 'ben', 'DELETE', 'household/invited/anna')
+	await expect(page.getByRole('button', { name: 'Annehmen' })).toHaveCount(0, PUSHED)
+})

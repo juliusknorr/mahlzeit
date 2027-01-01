@@ -18,7 +18,8 @@ use Psr\Log\LoggerInterface;
 /** Tells the devices of a household to sync. Needs the app notify_push, without it they ask by themselves. */
 class PushService {
 	/** Also in src/live.ts */
-	private const string EVENT = 'mahlzeit_sync';
+	private const string SYNC = 'mahlzeit_sync';
+	private const string PEOPLE = 'mahlzeit_people';
 
 	public function __construct(
 		private ContainerInterface $container,
@@ -33,10 +34,24 @@ class PushService {
 	 * @param string ...$left accounts that have just left the household
 	 */
 	public function householdChanged(int $household, string ...$left): void {
+		$this->send(self::SYNC, $household, $left);
+	}
+
+	/**
+	 * Members or invitations are different now, which the sync does not tell
+	 *
+	 * @param string ...$others accounts that are not in the household but concerned
+	 */
+	public function peopleChanged(int $household, string ...$others): void {
+		$this->send(self::PEOPLE, $household, $others);
+	}
+
+	/** @param array<array-key, string> $others */
+	private function send(string $event, int $household, array $others): void {
 		try {
 			$queue = $this->container->get(IQueue::class);
-			foreach ([...$this->repository->findMembers($household), ...$left] as $userId) {
-				$queue->push('notify_custom', ['user' => $userId, 'message' => self::EVENT]);
+			foreach ([...$this->repository->findMembers($household), ...array_values($others)] as $userId) {
+				$queue->push('notify_custom', ['user' => $userId, 'message' => $event]);
 			}
 		} catch (NotFoundExceptionInterface) {
 			// notify_push is not installed

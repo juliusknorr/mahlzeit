@@ -21,7 +21,7 @@ async function addDish(page: Page, index: number, title: string, ingredients = '
 	await expect(page.getByLabel('Dish', { exact: true })).toBeFocused()
 	await page.getByLabel('Dish', { exact: true }).fill(title)
 	if (ingredients) {
-		await page.getByLabel('Ingredients, one per line').fill(ingredients)
+		await page.getByLabel('Ingredients (optional), one per line').fill(ingredients)
 	}
 	await sidebar(page).getByRole('button', { name: 'Close' }).click()
 	await expect(sidebar(page)).toHaveCount(0)
@@ -146,13 +146,45 @@ test('plans dishes and puts their ingredients on the list', async ({ page }) => 
 	await expect(group(page, 'Dairy and eggs')).toContainText('Milk')
 })
 
+test('plans a dish without anything for the list', async ({ page }) => {
+	await signIn(page, 'ben')
+	await page.getByRole('button', { name: /^Add a dish/ }).nth(2).click()
+	await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeDisabled()
+	await page.getByLabel('Dish', { exact: true }).fill('Eating out')
+	await expect(page.getByRole('button', { name: 'Add ingredients to list' })).toHaveCount(0)
+	await page.getByRole('button', { name: 'Done', exact: true }).click()
+	await expect(sidebar(page)).toHaveCount(0)
+	await expect(day(page, 2).locator('.dish')).toHaveText('Eating out')
+	await expect(page.getByText('Nothing to buy')).toBeVisible()
+})
+
+test('changes the amount on the list when it changes in the dish', async ({ page }) => {
+	await signIn(page, 'ben')
+	await addDish(page, 1, 'Pancakes', '500 ml milk')
+	for (const [ingredients, text] of [['500 ml milk', /Milk 500 ml/], ['1 l milk', /Milk 1 l/]] as const) {
+		await dish(page, 'Pancakes').click()
+		await page.getByLabel('Ingredients (optional), one per line').fill(ingredients)
+		await page.getByRole('button', { name: 'Add ingredients to list' }).click()
+		await expect(group(page, 'Dairy and eggs').getByRole('listitem')).toHaveText([text])
+	}
+})
+
+test('opens the tab that was used last', async ({ browser }) => {
+	const page = await (await browser.newContext(PHONE)).newPage()
+	await signIn(page, 'ben').catch(() => {}) // Waits for the list, which a phone does not show at first
+	await expect(page.getByRole('heading', { name: 'Week' })).toBeVisible()
+	await tab(page, 'List').click()
+	await page.reload()
+	await expect(page.getByRole('heading', { name: 'Shopping list' })).toBeVisible()
+})
+
 test('plans leftovers and removes them with the original', async ({ page }) => {
 	await signIn(page, 'ben')
 	await addDish(page, 0, 'Lasagne')
 	await dish(page, 'Lasagne').click()
 	await page.getByRole('button', { name: 'Plan leftovers' }).click()
 	await expect(day(page, 1).locator('.dish')).toHaveText(/Leftovers\s+Lasagne/)
-	await expect(page.getByLabel('Ingredients, one per line')).toHaveCount(0)
+	await expect(page.getByLabel('Ingredients (optional), one per line')).toHaveCount(0)
 	await page.getByLabel('Day', { exact: true }).selectOption('2027-01-04')
 	await expect(day(page, 3).locator('.dish')).toHaveText(/Leftovers\s+Lasagne/)
 

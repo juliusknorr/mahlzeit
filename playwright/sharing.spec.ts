@@ -42,7 +42,7 @@ test('two people share a list', async ({ browser }) => {
 
 	// Anna is told in Nextcloud and in the app, in German
 	await comeBack(anna)
-	await expect(anna.getByRole('main').getByText('ben lädt zu einer gemeinsamen Einkaufsliste ein.')).toBeVisible()
+	await expect(anna.getByRole('main').getByText('ben lädt ein, gemeinsam zu planen und einzukaufen.')).toBeVisible()
 	await expect(anna.getByText('Milk', { exact: true })).toHaveCount(0)
 	await anna.getByRole('button', { name: 'Annehmen' }).click()
 	await expect(anna.getByText('Milk', { exact: true })).toBeVisible()
@@ -87,5 +87,5 @@ test('the notification leads to the app', async ({ browser }) => {
 	await api(browser, 'ben', 'POST', 'household/invited', { userId: 'anna' })
 	const anna = await open(browser, 'anna')
 	await anna.getByRole('button', { name: /^Benachrichtigungen/ }).click()
-	await expect(anna.getByText('lädt zu einer gemeinsamen Einkaufsliste ein').first()).toBeVisible()
+	await expect(anna.getByText('lädt ein, gemeinsam zu planen und einzukaufen').first()).toBeVisible()
 })

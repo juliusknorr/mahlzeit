@@ -40,7 +40,7 @@ class Notifier implements INotifier {
 		$l = $this->l10nFactory->get(Application::APP_ID, $languageCode);
 		$from = (string)($notification->getSubjectParameters()['from'] ?? '');
 		return $notification
-			->setRichSubject($l->t('{user} invites you to share a shopping list'), [
+			->setRichSubject($l->t('{user} invites you to plan and shop together'), [
 				'user' => ['type' => 'user', 'id' => $from, 'name' => $this->userManager->getDisplayName($from) ?? $from],
 			])
 			->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')))

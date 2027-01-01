@@ -3,23 +3,30 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-export type View = 'list' | 'tiles'
+import type { Ref } from 'vue'
 
-const KEY = 'mahlzeit-view'
+import { ref, watch } from 'vue'
 
-/** Each device has its own: tiles on the phone, the list on the computer */
-export function loadView(): View {
+/**
+ * A choice each device remembers for itself, like tiles on the phone and the list on the computer
+ *
+ * @param name what is remembered
+ * @param choices everything there is, the first one is used at the start
+ */
+export function useChoice<T extends string>(name: string, choices: readonly [T, ...T[]]): Ref<T> {
+	const key = `mahlzeit-${name}`
+	const choice = ref(choices[0]) as Ref<T>
 	try {
-		return localStorage.getItem(KEY) === 'tiles' ? 'tiles' : 'list'
-	} catch {
-		return 'list'
-	}
-}
-
-export function saveView(view: View) {
-	try {
-		localStorage.setItem(KEY, view)
+		choice.value = choices.find((entry) => entry === localStorage.getItem(key)) ?? choices[0]
 	} catch {
 		// No storage in this browser, the choice lasts until the page is closed
 	}
+	watch(choice, (value) => {
+		try {
+			localStorage.setItem(key, value)
+		} catch {
+			// See above
+		}
+	})
+	return choice
 }

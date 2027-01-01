@@ -48,18 +48,26 @@
 					</option>
 				</select>
 			</div>
+			<NcTextArea
+				v-if="!original"
+				v-model="ingredients"
+				:label="t('mahlzeit', 'Ingredients (optional), one per line')"
+				rows="6"
+				resize="vertical"
+				:maxlength="MAX_INGREDIENTS"
+				@change="save" />
+			<NcButton
+				type="submit"
+				variant="primary"
+				wide
+				:disabled="!original && title.trim() === ''">
+				{{ t('mahlzeit', 'Done') }}
+			</NcButton>
 			<template v-if="!original">
-				<NcTextArea
-					v-model="ingredients"
-					:label="t('mahlzeit', 'Ingredients, one per line')"
-					rows="6"
-					resize="vertical"
-					:maxlength="MAX_INGREDIENTS"
-					@change="save" />
 				<NcButton
-					variant="primary"
+					v-if="ingredients.trim() !== ''"
 					wide
-					:disabled="title.trim() === '' || ingredients.trim() === ''"
+					:disabled="title.trim() === ''"
 					@click="toList">
 					{{ t('mahlzeit', 'Add ingredients to list') }}
 				</NcButton>

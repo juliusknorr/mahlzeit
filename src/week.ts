@@ -79,24 +79,34 @@ export function moveDish(dishes: Dish[], id: string, day: string, index: number)
 }
 
 /**
- * Puts the ingredients on the list, one item per line. The ids come from dish and text: two people doing
- * this get one set, and doing it again brings back what was removed or ticked.
+ * Puts the ingredients on the list, one item per line. An item belongs to dish and name, so a new amount
+ * changes the item that is there. The ids come from both too: two people doing this get one set, and doing
+ * it again brings back what was removed or ticked.
  *
  * @param dish dish with ingredients
  * @param items all known items, also removed ones
  * @param categories categories in use
  */
 export function ingredientsToList(dish: Pick<Dish, 'id' | 'ingredients'>, items: Item[], categories: Category[]): Change[] {
-	const known = new Set(items.map(({ id }) => id))
-	const lines = new Set(dish.ingredients.split('\n').map((line) => line.trim().replace(/\s+/g, ' ')).filter((line) => line !== ''))
-	return [...lines].map((line, index) => {
-		const id = deriveId(`${dish.id}\n${line}`)
-		const fields = { done: false, deleted: false }
-		if (known.has(id)) {
-			// Keeps name, amount and category if somebody has changed them
-			return { type: 'item', id, fields }
-		}
+	const key = (name: string) => name.toLowerCase()
+	const known = items.filter(({ dishId }) => dishId === dish.id).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+	const byId = new Map(items.map((item) => [item.id, item]))
+	const used = new Set<string>()
+	const count = new Map<string, number>()
+	return dish.ingredients.split('\n').map((line) => line.trim()).filter((line) => line !== '').map((line, index) => {
 		const { name, amount } = splitAmount(line)
+		// The same ingredient twice ("1 EL Öl" for the salad, "2 EL Öl" for the pan) stays two items
+		const number = (count.get(key(name)) ?? 0) + 1
+		count.set(key(name), number)
+		const id = known.find((item) => !used.has(item.id) && key(item.name) === key(name))?.id
+			?? deriveId(`${dish.id}\n${key(name)}\n${number}`)
+		used.add(id)
+		const fields = { done: false, deleted: false }
+		const item = byId.get(id)
+		if (item) {
+			// Keeps name and category if somebody has changed them
+			return { type: 'item', id, fields: item.amount === amount ? fields : { ...fields, amount } }
+		}
 		return { type: 'item', id, fields: { ...fields, name, amount, categoryId: findCategory({ name, amount }, items, categories), dishId: dish.id, createdAt: Date.now() + index } }
 	})
 }
