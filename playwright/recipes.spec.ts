@@ -14,7 +14,7 @@ const SOUP = { title: 'Leek soup', ingredients: ['2 leeks', '1 EL Olivenöl', '2
 
 const title = (page: Page) => page.getByLabel('Dish', { exact: true })
 const link = (page: Page) => page.getByLabel(/^Recipe link/)
-const ingredients = (page: Page) => page.getByLabel('Ingredients, one per line')
+const ingredients = (page: Page) => page.getByLabel('Ingredients (optional), one per line')
 const sidebar = (page: Page) => page.locator('#app-sidebar-vue')
 const openRecipe = (page: Page) => sidebar(page).getByRole('link', { name: 'Open recipe' })
 
