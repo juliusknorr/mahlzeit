@@ -66,6 +66,7 @@ jobs:
         options: --health-cmd=pg_isready --health-interval=5s --health-retries=20
     steps:
       - run: git clone --depth 1 --recurse-submodules --shallow-submodules -b stable35 https://github.com/nextcloud/server .
+      - run: git clone --depth 1 -b stable35 https://github.com/nextcloud/notifications apps/notifications
       - uses: actions/checkout@v4
         with:
           path: apps/mahlzeit
@@ -80,6 +81,7 @@ jobs:
       - name: Build
         working-directory: apps/mahlzeit
         run: |
+          composer install --no-dev --no-progress --working-dir=../notifications
           composer install --no-progress
           npm ci --ignore-scripts
           npm run build
@@ -89,7 +91,7 @@ jobs:
           OC_PASS: Test-Pass-123
         run: |
           php occ maintenance:install --database=${{ matrix.database }} --database-host=127.0.0.1 --database-name=nextcloud --database-user=nextcloud --database-pass=nextcloud --admin-user=admin --admin-pass=admin
-          php occ app:enable mahlzeit
+          php occ app:enable notifications mahlzeit
           php occ app:disable firstrunwizard
           php occ user:add --password-from-env anna
           php occ user:add --password-from-env ben
