@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\Mahlzeit\Listener;
 
-use OCA\Mahlzeit\Service\SyncService;
+use OCA\Mahlzeit\Service\HouseholdService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\User\Events\UserDeletedEvent;
@@ -17,7 +17,7 @@ use OCP\User\Events\UserDeletedEvent;
 /** @template-implements IEventListener<UserDeletedEvent> */
 class UserDeletedListener implements IEventListener {
 	public function __construct(
-		private SyncService $service,
+		private HouseholdService $service,
 	) {
 	}
 

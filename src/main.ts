@@ -4,6 +4,7 @@
  */
 
 import type { OCSResponse } from '@nextcloud/typings/ocs'
+import type { Household } from './household.ts'
 import type { SyncResponse } from './types.ts'
 
 import { getCurrentUser } from '@nextcloud/auth'
@@ -12,6 +13,7 @@ import { generateOcsUrl } from '@nextcloud/router'
 import { createApp } from 'vue'
 import App from './App.vue'
 import { openDatabase, protectDatabases } from './db.ts'
+import { createHousehold } from './household.ts'
 import { enableOffline } from './offline.ts'
 import { createStore } from './store.ts'
 
@@ -35,16 +37,31 @@ const store = createStore({
 	lock: navigator.locks ? async (task) => { await navigator.locks.request(`mahlzeit-${userId}`, task) } : undefined,
 	announce: () => tabs?.postMessage(null),
 })
+const household = createHousehold(async (method, path, data) => {
+	const { data: { ocs } } = await axios.request<OCSResponse<Household>>({
+		method,
+		url: generateOcsUrl(`/apps/mahlzeit/api/v1/${path}`),
+		data,
+		headers: { 'OCS-APIRequest': 'true' },
+	})
+	return ocs.data
+}, store)
 tabs?.addEventListener('message', () => store.load())
 
 await store.load()
-createApp(App, { store }).mount('#mahlzeit')
-store.sync()
+createApp(App, { store, household }).mount('#mahlzeit')
 
-const syncIfVisible = () => document.visibilityState === 'visible' && store.sync()
-window.addEventListener('online', syncIfVisible)
-document.addEventListener('visibilitychange', syncIfVisible)
-setInterval(syncIfVisible, POLL_INTERVAL)
+/** Also looks for invitations, the regular poll does not */
+function comeBack() {
+	if (document.visibilityState === 'visible') {
+		store.sync()
+		household.load()
+	}
+}
+comeBack()
+window.addEventListener('online', comeBack)
+document.addEventListener('visibilitychange', comeBack)
+setInterval(() => document.visibilityState === 'visible' && store.sync(), POLL_INTERVAL)
 
 if (document.readyState === 'complete') {
 	enableOffline()

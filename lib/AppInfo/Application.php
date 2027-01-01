@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Mahlzeit\AppInfo;
 
 use OCA\Mahlzeit\Listener\UserDeletedListener;
+use OCA\Mahlzeit\Notification\Notifier;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -25,6 +26,7 @@ class Application extends App implements IBootstrap {
 
 	public function register(IRegistrationContext $context): void {
 		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
+		$context->registerNotifierService(Notifier::class);
 	}
 
 	public function boot(IBootContext $context): void {
