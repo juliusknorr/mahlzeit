@@ -15,14 +15,31 @@
 				@click="emit('open', original.id)">
 				{{ t('mahlzeit', 'From {dish}, {day}', { dish: original.title, day: formatDay(original.day) }, { escape: false }) }}
 			</NcButton>
-			<NcTextField
+			<SuggestField
 				v-else
 				ref="titleField"
 				v-model="title"
 				:label="t('mahlzeit', 'Dish')"
 				:placeholder="t('mahlzeit', 'For example pizza')"
 				maxlength="255"
-				@change="save" />
+				:suggestions="suggestions"
+				@change="save"
+				@choose="reuse($event.key)" />
+			<NcNoteCard
+				v-if="offered"
+				class="offer"
+				type="info"
+				role="alert">
+				{{ t('mahlzeit', 'Replace the ingredients with the ones from last time?') }}
+				<div class="offer__buttons">
+					<NcButton variant="primary" @click="replaceIngredients">
+						{{ t('mahlzeit', 'Replace') }}
+					</NcButton>
+					<NcButton @click="offered = ''">
+						{{ t('mahlzeit', 'Keep') }}
+					</NcButton>
+				</div>
+			</NcNoteCard>
 			<div>
 				<label for="mahlzeit-day">{{ t('mahlzeit', 'Day') }}</label>
 				<select id="mahlzeit-day" :value="day" @change="moveTo(($event.target as HTMLSelectElement).value)">
@@ -69,9 +86,11 @@ import { t } from '@nextcloud/l10n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
+import SuggestField from './SuggestField.vue'
 import { createId } from './id.ts'
+import { dishHistory, findMatches } from './suggestions.ts'
 import { addDays, formatDay, ingredientsToList, lastPosition } from './week.ts'
 
 const props = defineProps<{ store: Store, dish: Dish, today: string }>()
@@ -80,7 +99,7 @@ const emit = defineEmits<{ close: [], open: [id: string], listed: [] }>()
 /** Also in lib/Service/SyncService.php */
 const MAX_INGREDIENTS = 4000
 
-const titleField = ref<InstanceType<typeof NcTextField>>()
+const titleField = ref<InstanceType<typeof SuggestField>>()
 const title = ref(props.dish.title)
 const ingredients = ref(props.dish.ingredients)
 const day = ref(props.dish.day)
@@ -88,6 +107,13 @@ const day = ref(props.dish.day)
 watch(() => props.dish.title, (value, old) => title.value === old && (title.value = value))
 watch(() => props.dish.ingredients, (value, old) => ingredients.value === old && (ingredients.value = value))
 watch(() => props.dish.day, (value) => (day.value = value))
+
+const history = computed(() => dishHistory(Object.values(props.store.allDishes.value), props.dish.id))
+const suggestions = computed(() => findMatches(history.value, title.value).map(({ key, latest }) => ({ key, name: latest.title })))
+/** Ingredients of an earlier dish, waiting for an answer */
+const offered = ref('')
+/** Ingredients that came from an earlier dish, not typed by hand */
+let filled = ''
 
 const isNew = computed(() => !(props.dish.id in props.store.allDishes.value))
 const original = computed<Dish | undefined>(() => props.store.allDishes.value[props.dish.leftoversOf])
@@ -121,6 +147,24 @@ function save() {
 	if (Object.keys(fields).length > 0) {
 		props.store.change({ type: 'dish', id, fields })
 	}
+}
+
+function reuse(key: string) {
+	const { latest } = history.value.find((known) => known.key === key)!
+	title.value = latest.title
+	offered.value = ''
+	if (ingredients.value.trim() === '' || ingredients.value === filled) {
+		ingredients.value = filled = latest.ingredients
+	} else if (latest.ingredients !== ingredients.value.trim()) {
+		offered.value = latest.ingredients
+	}
+	save()
+}
+
+function replaceIngredients() {
+	ingredients.value = filled = offered.value
+	offered.value = ''
+	save()
 }
 
 function moveTo(value: string) {
@@ -169,6 +213,17 @@ onBeforeUnmount(() => {
 	display: grid;
 	gap: 16px;
 	padding: 4px 16px 16px;
+}
+
+/* The form has its own gaps */
+.form .offer {
+	margin: 0;
+}
+
+.offer__buttons {
+	display: flex;
+	gap: 8px;
+	margin-top: 8px;
 }
 
 select {
