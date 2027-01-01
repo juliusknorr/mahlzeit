@@ -8,6 +8,7 @@ Nextcloud 35 app. PHP 8.3, Vue 3 with TypeScript, `@nextcloud/vue`.
 - Check: `npm run lint`, `npm run typecheck`, `npm test`, `composer cs:check`, `composer psalm`, `make manifest`
 - PHP tests need a Nextcloud with the app installed: as `www-data` in `<server>/apps/mahlzeit` run `php vendor/bin/phpunit -c tests/phpunit.xml`. `NEXTCLOUD_ROOT` if the app is mounted from elsewhere
 - Browser tests: `NEXTCLOUD_URL=... npm run e2e`, accounts `anna` (German) and `ben` with `Test-Pass-123`. `PRETTY_URLS=1` if the server has no `/index.php/` in its links. `.github/workflows/checks.yml` shows the whole setup
+- Real time with the real notify_push: `scripts/real-time.sh` (docker, not part of CI). Run it after changes to `src/live.ts` or `lib/Service/PushService.php`
 - Package: `make package` from a clean checkout
 
 Do not claim a suite passes that could not run.
@@ -18,6 +19,7 @@ Do not claim a suite passes that could not run.
 - Every write raises the revision of the household, which also locks it. Devices ask for everything after the last revision they know
 - An account is in exactly one household (`HouseholdService`). Joining moves it there, items keep their ids so changes still waiting on a device fit
 - The server skips changes it does not understand. Refusing them would block the queue of a device for good
+- After every committed write `PushService` sends an empty signal to all members, `src/live.ts` then syncs. Signals can get lost, so the app keeps polling, rarely with push and every 20 seconds without. New endpoints that write have to call it too
 - Removed rows stay with `deleted_at`, other devices need to hear about them, and they remember the category of a name
 
 ## Rules

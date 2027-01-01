@@ -14,26 +14,26 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { openDatabase, protectDatabases } from './db.ts'
 import { createHousehold } from './household.ts'
+import { countEchoes, keepFresh } from './live.ts'
 import { enableOffline } from './offline.ts'
 import { createStore } from './store.ts'
-
-const POLL_INTERVAL = 20_000
 
 protectDatabases()
 performance.setResourceTimingBufferSize(1000)
 
 const userId = getCurrentUser()!.uid
 const tabs = 'BroadcastChannel' in window ? new BroadcastChannel(`mahlzeit-${userId}`) : undefined
+const { send, isEcho } = countEchoes(async (body) => {
+	// The header replaces the request token, which is outdated when the page comes from the cache
+	const { data } = await axios.post<OCSResponse<SyncResponse>>(generateOcsUrl('/apps/mahlzeit/api/v1/sync'), body, {
+		headers: { 'OCS-APIRequest': 'true' },
+		timeout: 15_000,
+	})
+	return data.ocs.data
+})
 const store = createStore({
 	db: await openDatabase(userId),
-	async send(body) {
-		// The header replaces the request token, which is outdated when the page comes from the cache
-		const { data } = await axios.post<OCSResponse<SyncResponse>>(generateOcsUrl('/apps/mahlzeit/api/v1/sync'), body, {
-			headers: { 'OCS-APIRequest': 'true' },
-			timeout: 15_000,
-		})
-		return data.ocs.data
-	},
+	send,
 	lock: navigator.locks ? async (task) => { await navigator.locks.request(`mahlzeit-${userId}`, task) } : undefined,
 	announce: () => tabs?.postMessage(null),
 })
@@ -51,17 +51,17 @@ tabs?.addEventListener('message', () => store.load())
 await store.load()
 createApp(App, { store, household }).mount('#mahlzeit')
 
-/** Also looks for invitations, the regular poll does not */
-function comeBack() {
+keepFresh(store, isEcho)
+
+/** Invitations come without a signal */
+function loadHousehold() {
 	if (document.visibilityState === 'visible') {
-		store.sync()
 		household.load()
 	}
 }
-comeBack()
-window.addEventListener('online', comeBack)
-document.addEventListener('visibilitychange', comeBack)
-setInterval(() => document.visibilityState === 'visible' && store.sync(), POLL_INTERVAL)
+loadHousehold()
+window.addEventListener('online', loadHousehold)
+document.addEventListener('visibilitychange', loadHousehold)
 
 if (document.readyState === 'complete') {
 	enableOffline()

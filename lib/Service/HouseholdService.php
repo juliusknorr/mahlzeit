@@ -41,6 +41,7 @@ class HouseholdService {
 		private IUserManager $userManager,
 		private IManager $notificationManager,
 		private ITimeFactory $time,
+		private PushService $push,
 	) {
 	}
 
@@ -129,18 +130,24 @@ class HouseholdService {
 		if ($invitation === null) {
 			return false;
 		}
+		$this->push->householdChanged($invitation['household']);
 		$this->notificationManager->markProcessed($this->notification($id, $userId));
 		return true;
 	}
 
 	/** The next sync starts a new household. Alone there is nothing to leave. */
 	public function leave(string $userId): void {
-		$this->atomicRetry(function () use ($userId): void {
+		$left = $this->atomicRetry(function () use ($userId): ?int {
 			$household = $this->repository->findHousehold($userId);
-			if ($household !== null && count($this->repository->findMembers($household)) > 1) {
-				$this->repository->removeMember($userId, $household);
+			if ($household === null || count($this->repository->findMembers($household)) < 2) {
+				return null;
 			}
+			$this->repository->removeMember($userId, $household);
+			return $household;
 		}, $this->db);
+		if ($left !== null) {
+			$this->push->householdChanged($left, $userId);
+		}
 	}
 
 	public function removeUser(string $userId): void {
