@@ -64,18 +64,20 @@ export function hasCookbook(): boolean {
  *
  * @param text words of the name, a keyword or the category
  */
-export async function searchCookbook(text: string): Promise<{ id: string, label: string }[]> {
+export async function searchCookbook(text: string): Promise<{ key: string, name: string }[]> {
 	// Web servers refuse an encoded slash in the path
 	const words = text.toLowerCase().split(/[\s,/\\]+/).filter((word) => word !== '')
 	if (words.length === 0) {
 		return []
 	}
 	const { data } = await axios.get<CookbookRecipe[]>(generateUrl('/apps/cookbook/api/v1/search/{query}', { query: words.join(' ') }), { headers })
-	// Cookbook returns everything with any of the words
+	const hasAll = (content: string) => words.every((word) => content.toLowerCase().includes(word))
+	// Cookbook returns everything with any of the words, sorted by name
 	return data
-		.filter(({ name, keywords, category }) => words.every((word) => `${name} ${keywords} ${category}`.toLowerCase().includes(word)))
-		.slice(0, 20)
-		.map(({ id, name }) => ({ id, label: name }))
+		.filter(({ name, keywords, category }) => hasAll(`${name} ${keywords} ${category}`))
+		.sort((a, b) => Number(hasAll(b.name)) - Number(hasAll(a.name)))
+		.slice(0, 5)
+		.map(({ id, name }) => ({ key: String(id), name }))
 }
 
 /**

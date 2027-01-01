@@ -140,7 +140,7 @@ class HouseholdServiceTest extends TestCase {
 	public function testWeekPlanComesAlong(): void {
 		$dish = static fn (string $id, array $fields): array => ['type' => 'dish', 'id' => $id, 'fields' => $fields];
 		$before = $this->send('ben',
-			$dish('d', ['day' => '2027-01-01', 'position' => 2, 'title' => 'Lasagne', 'ingredients' => 'Hack']),
+			$dish('d', ['day' => '2027-01-01', 'position' => 2, 'title' => 'Lasagne', 'ingredients' => 'Hack', 'url' => 'https://example.com/']),
 			$dish('l', ['day' => '2027-01-02', 'leftoversOf' => 'd']),
 			$dish('gone', ['day' => '2027-01-02', 'title' => 'Suppe', 'deleted' => true]),
 			self::item('i', ['name' => 'Hack', 'dishId' => 'd']),
@@ -149,7 +149,7 @@ class HouseholdServiceTest extends TestCase {
 		$result = $this->send('anna');
 		$dishes = array_column($result['dishes'], null, 'id');
 		$this->assertEqualsCanonicalizing(['d', 'l'], array_keys($dishes));
-		$this->assertSame(['Lasagne', 'Hack', 2.0], [$dishes['d']['title'], $dishes['d']['ingredients'], $dishes['d']['position']]);
+		$this->assertSame(['Lasagne', 'Hack', 'https://example.com/', 2.0], [$dishes['d']['title'], $dishes['d']['ingredients'], $dishes['d']['url'], $dishes['d']['position']]);
 		$this->assertSame('d', $dishes['l']['leftoversOf']);
 		$this->assertSame('d', $result['items'][0]['dishId']);
 

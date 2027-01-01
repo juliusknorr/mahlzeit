@@ -61,10 +61,18 @@ describe('cookbook', () => {
 			{ id: '1', name: 'Kuchen mit Streuseln', keywords: null, category: null },
 			{ id: '2', name: 'Ofengemüse mit Feta', keywords: 'schnell,ofen', category: 'Hauptgericht' },
 		] })
-		expect(await searchCookbook(' Mit/Feta ')).toEqual([{ id: '2', label: 'Ofengemüse mit Feta' }])
+		expect(await searchCookbook(' Mit/Feta ')).toEqual([{ key: '2', name: 'Ofengemüse mit Feta' }])
 		expect(get).toHaveBeenCalledWith('/cloud/apps/cookbook/api/v1/search/mit%20feta', { headers })
 		expect(await searchCookbook('mit schnell')).toHaveLength(1)
 		expect(await searchCookbook('mit')).toHaveLength(2)
+	})
+
+	it('shows five, names before keywords', async () => {
+		get.mockResolvedValue({ data: [
+			{ id: '1', name: 'Auflauf', keywords: 'pasta' },
+			...[2, 3, 4, 5, 6].map((id) => ({ id: `${id}`, name: `Pasta ${id}` })),
+		] })
+		expect((await searchCookbook('pasta')).map(({ key }) => key)).toEqual(['2', '3', '4', '5', '6'])
 	})
 
 	it('does not ask for everything', async () => {

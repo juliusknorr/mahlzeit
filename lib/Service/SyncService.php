@@ -22,7 +22,7 @@ use OCP\IL10N;
  *
  * @psalm-type MahlzeitItem = array{id: string, name: string, amount: string, categoryId: string, dishId: string, picture: string, done: bool, createdAt: int, deleted: bool}
  * @psalm-type MahlzeitCategory = array{id: string, name: string, position: float, deleted: bool}
- * @psalm-type MahlzeitDish = array{id: string, day: string, position: float, title: string, ingredients: string, leftoversOf: string, deleted: bool}
+ * @psalm-type MahlzeitDish = array{id: string, day: string, position: float, title: string, ingredients: string, url: string, leftoversOf: string, deleted: bool}
  * @psalm-type MahlzeitSync = array{household: string, revision: int, reset: bool, items: list<MahlzeitItem>, categories: list<MahlzeitCategory>, dishes: list<MahlzeitDish>}
  */
 class SyncService {
@@ -123,6 +123,7 @@ class SyncService {
 				'position' => (float)$dish['position'],
 				'title' => (string)$dish['title'],
 				'ingredients' => (string)$dish['ingredients'],
+				'url' => (string)$dish['url'],
 				'leftovers_of' => (string)$dish['leftovers_of'],
 				'revision' => $revision,
 			]);
@@ -273,6 +274,11 @@ class SyncService {
 		if (is_string($fields['ingredients'] ?? null)) {
 			$values['ingredients'] = mb_substr(trim($fields['ingredients']), 0, self::MAX_INGREDIENTS);
 		}
+		// Becomes a link for everybody in the household
+		$url = $fields['url'] ?? null;
+		if (is_string($url) && ($url === '' || RecipePage::isWebAddress($url))) {
+			$values['url'] = $url;
+		}
 		return $values;
 	}
 
@@ -322,6 +328,7 @@ class SyncService {
 			'position' => (float)$row['position'],
 			'title' => (string)$row['title'],
 			'ingredients' => (string)$row['ingredients'],
+			'url' => (string)$row['url'],
 			'leftoversOf' => (string)$row['leftovers_of'],
 			'deleted' => $row['deleted_at'] !== null,
 		];
