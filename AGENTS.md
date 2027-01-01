@@ -30,6 +30,11 @@ Do not claim a suite passes that could not run.
 - `src/drag.ts` lets Sortable move the elements, then puts them back before the data changes. Vue must not render the week in between (`held` in `WeekPlan.vue`)
 - Days are text like `2027-01-31`, always from the clock of the device, never through UTC
 
+## How recipes are read
+- `lib/Service/RecipePage.php` loads pages strangers control. Keep the address protection of the Nextcloud client on, and the limits for size, time and redirects. Neither the client nor the log learns what went wrong in detail
+- `lib/Service/RecipeParser.php` reads only schema.org JSON-LD, it never guesses from the text
+- The Cookbook app is asked from the browser with the session of the account (`src/recipe.ts`), so its own permissions apply
+
 ## Rules
 - Texts go through `t()` or `$this->l->t()`. Add the German text to `l10n/de.json`, then `npm run l10n` (the other files in `l10n/` are generated). Avoid "du" and "Sie"
 - Starter category ids in `SyncService` and the words in `src/categories.ts` belong together
