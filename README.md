@@ -4,16 +4,16 @@ Week plan and shopping list for a household, as a Nextcloud app.
 
 **In development.** What works today:
 
+- Week plan: the next 7 or 14 days, several dishes per day, moved by drag and drop (press and hold on a phone)
+- Ingredients of a dish go to the shopping list with one tap, leftovers can be planned for another day
 - Shopping list, grouped by category in the order of your store
 - "2 kg potatoes" is split into item and amount
 - The category is guessed (English and German) and remembered when you change it
 - Works without a connection: changes are kept on the device and sent later
-- Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same list
+- Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same week plan and list
 - Changes show up on the other devices at once if the server has [notify_push](https://github.com/nextcloud/notify_push), otherwise within 20 seconds
 - Can be installed on the home screen of a phone
 - English and German
-
-Next: the week plan.
 
 ## Good to know
 
@@ -21,7 +21,7 @@ Next: the week plan.
 - Install it on a phone from `https://<your cloud>/apps/mahlzeit/`
 - iPhones send offline changes when the app is opened again, not in the background
 - Signing out of Nextcloud removes everything from the device, also changes that are not sent yet
-- Each account is in one household. Open items come along when somebody who was alone accepts an invitation
+- Each account is in one household. Open items and the week plan come along when somebody who was alone accepts an invitation
 - The account search follows the sharing settings of the server
 
 ## Development

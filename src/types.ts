@@ -9,6 +9,8 @@ export interface Item {
 	amount: string
 	/** Empty or unknown: shown under "Other" */
 	categoryId: string
+	/** Dish the item was added for, else empty */
+	dishId: string
 	done: boolean
 	createdAt: number
 	deleted: boolean
@@ -21,8 +23,23 @@ export interface Category {
 	deleted: boolean
 }
 
+export interface Dish {
+	id: string
+	/** Like 2027-01-31 */
+	day: string
+	position: number
+	/** Empty for leftovers, they show the title of the original */
+	title: string
+	/** One per line */
+	ingredients: string
+	/** Id of the original dish, else empty */
+	leftoversOf: string
+	deleted: boolean
+}
+
 export type Change = { type: 'item', id: string, fields: Partial<Omit<Item, 'id'>> }
 	| { type: 'category', id: string, fields: Partial<Omit<Category, 'id'>> }
+	| { type: 'dish', id: string, fields: Partial<Omit<Dish, 'id'>> }
 
 /** A change waiting to be sent. Keys rise with time, so they also keep the order. */
 export type Queued = Change & { key: number }
@@ -33,6 +50,7 @@ export interface Base {
 	revision: number
 	items: Record<string, Item>
 	categories: Record<string, Category>
+	dishes: Record<string, Dish>
 }
 
 export interface SyncResponse {
@@ -42,4 +60,6 @@ export interface SyncResponse {
 	reset: boolean
 	items: Item[]
 	categories: Category[]
+	/** Missing when the server still has the version without the week plan */
+	dishes?: Dish[]
 }

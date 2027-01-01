@@ -38,6 +38,15 @@ class SyncServiceTest extends TestCase {
 		return ['type' => 'item', 'id' => $id, 'fields' => $fields];
 	}
 
+	private static function dish(string $id, array $fields): array {
+		return ['type' => 'dish', 'id' => $id, 'fields' => $fields];
+	}
+
+	/** @return array<string, array> */
+	private function dishes(array $response): array {
+		return array_column($response['dishes'], null, 'id');
+	}
+
 	private function send(string $user, array ...$changes): array {
 		return $this->service->sync($user, null, 0, $changes);
 	}
@@ -63,7 +72,7 @@ class SyncServiceTest extends TestCase {
 	public function testSavesAnItem(): void {
 		$result = $this->send($this->anna, self::item('a', ['name' => ' Milch ', 'amount' => '2 l', 'categoryId' => 'dairy', 'done' => false, 'createdAt' => 1798836665203]));
 		$this->assertSame([[
-			'id' => 'a', 'name' => 'Milch', 'amount' => '2 l', 'categoryId' => 'dairy', 'done' => false, 'createdAt' => 1798836665203, 'deleted' => false,
+			'id' => 'a', 'name' => 'Milch', 'amount' => '2 l', 'categoryId' => 'dairy', 'dishId' => '', 'done' => false, 'createdAt' => 1798836665203, 'deleted' => false,
 		]], $result['items']);
 	}
 
@@ -140,6 +149,13 @@ class SyncServiceTest extends TestCase {
 			'no fields' => [['type' => 'item', 'id' => 'a']],
 			'no name' => [self::item('a', ['done' => true])],
 			'empty name' => [self::item('a', ['name' => '  '])],
+			'dish without a day' => [self::dish('a', ['title' => 'x'])],
+			'dish without a title' => [self::dish('a', ['day' => '2027-01-01', 'title' => ' '])],
+			'day that does not exist' => [self::dish('a', ['day' => '2027-02-30', 'title' => 'x'])],
+			'day with a time' => [self::dish('a', ['day' => '2027-01-01T10:00', 'title' => 'x'])],
+			'day with a line break' => [self::dish('a', ['day' => "2027-01-01\n", 'title' => 'x'])],
+			'day as a number' => [self::dish('a', ['day' => 20270101, 'title' => 'x'])],
+			'leftovers of nothing' => [self::dish('a', ['day' => '2027-01-01', 'leftoversOf' => 'gone'])],
 			'name is an array' => [self::item('a', ['name' => ['x']])],
 		];
 	}
@@ -148,6 +164,7 @@ class SyncServiceTest extends TestCase {
 	public function testSkipsNonsenseAndSavesTheRest(mixed $change): void {
 		$result = $this->service->sync($this->anna, null, 0, [$change, self::item('good', ['name' => 'Milch'])]);
 		$this->assertSame(['good'], array_column($result['items'], 'id'));
+		$this->assertSame([], $result['dishes']);
 	}
 
 	public function testShortensLongTexts(): void {
@@ -166,12 +183,63 @@ class SyncServiceTest extends TestCase {
 		$this->assertTrue($categories['frozen']['deleted']);
 	}
 
+	public function testSavesAndMovesADish(): void {
+		$first = $this->send($this->anna, self::dish('d', ['day' => '2027-01-01', 'position' => 1, 'title' => ' Lasagne ', 'ingredients' => "500 g Hack\nKäse\n"]));
+		$this->assertSame([[
+			'id' => 'd', 'day' => '2027-01-01', 'position' => 1.0, 'title' => 'Lasagne', 'ingredients' => "500 g Hack\nKäse", 'leftoversOf' => '', 'deleted' => false,
+		]], $first['dishes']);
+
+		$second = $this->service->sync($this->anna, $first['household'], $first['revision'], [self::dish('d', ['day' => '2028-02-29', 'position' => 1.5])]);
+		$this->assertSame(['2028-02-29', 1.5, 'Lasagne'], [$second['dishes'][0]['day'], $second['dishes'][0]['position'], $second['dishes'][0]['title']]);
+		$this->assertSame([], $this->service->sync($this->anna, $first['household'], $second['revision'], [])['dishes']);
+
+		// Nonsense in one field leaves it as it was
+		$third = $this->send($this->anna, self::dish('d', ['day' => '2027-13-01', 'position' => INF, 'title' => '']));
+		$this->assertSame($second['dishes'], $third['dishes']);
+	}
+
+	public function testAccountsDoNotSeeEachOthersDishes(): void {
+		$this->send($this->anna, self::dish('d', ['day' => '2027-01-01', 'title' => 'Lasagne']));
+		$this->assertSame([], $this->send($this->ben, self::dish('d', ['deleted' => true]), self::dish('l', ['day' => '2027-01-02', 'leftoversOf' => 'd']))['dishes']);
+		$this->assertFalse($this->send($this->anna)['dishes'][0]['deleted']);
+	}
+
+	public function testItemsKnowTheirDish(): void {
+		$this->send($this->anna, self::item('a', ['name' => 'Hack', 'dishId' => 'd']));
+		// A device with the previous version does not send the field
+		$this->assertSame('d', $this->send($this->anna, self::item('a', ['name' => 'Tofu', 'done' => true]))['items'][0]['dishId']);
+	}
+
+	public function testRemovingADishRemovesItsLeftovers(): void {
+		$first = $this->send($this->anna,
+			self::dish('d', ['day' => '2027-01-01', 'title' => 'Lasagne']),
+			self::dish('other', ['day' => '2027-01-01', 'title' => 'Curry']),
+			self::dish('l1', ['day' => '2027-01-02', 'leftoversOf' => 'd']),
+			self::dish('l2', ['day' => '2027-01-03', 'leftoversOf' => 'd']),
+			self::dish('l3', ['day' => '2027-01-03', 'leftoversOf' => 'other']),
+			self::dish('chain', ['day' => '2027-01-04', 'leftoversOf' => 'l1']),
+		);
+		$this->assertSame('d', $this->dishes($first)['l1']['leftoversOf']);
+		$this->assertArrayNotHasKey('chain', $this->dishes($first));
+
+		$second = $this->service->sync($this->anna, $first['household'], $first['revision'], [self::dish('d', ['deleted' => true])]);
+		$this->assertEqualsCanonicalizing(['d', 'l1', 'l2'], array_column($second['dishes'], 'id'));
+		$this->assertSame([true], array_values(array_unique(array_column($second['dishes'], 'deleted'))));
+	}
+
+	public function testLeftoversPlannedAfterTheDishWasRemoved(): void {
+		$this->send($this->anna, self::dish('d', ['day' => '2027-01-01', 'title' => 'Lasagne']), self::dish('d', ['deleted' => true]));
+		$dishes = $this->dishes($this->send($this->anna, self::dish('l', ['day' => '2027-01-02', 'leftoversOf' => 'd'])));
+		$this->assertTrue($dishes['l']['deleted']);
+	}
+
 	public function testDeletedAccountLeavesNothingBehind(): void {
 		$user = Server::get(IUserManager::class)->createUser($this->anna, uniqid('Aa1!', true));
-		$household = $this->send($this->anna, self::item('a', ['name' => 'Milch']))['household'];
+		$household = $this->send($this->anna, self::item('a', ['name' => 'Milch']), self::dish('d', ['day' => '2027-01-01', 'title' => 'Lasagne']))['household'];
+		$this->assertSame(1, $this->countRows('mahlzeit_dishes', $household));
 		$user->delete();
 		$this->assertNull(Server::get(HouseholdRepository::class)->findHousehold($this->anna));
-		foreach (['mahlzeit_households', 'mahlzeit_members', 'mahlzeit_items', 'mahlzeit_categories'] as $table) {
+		foreach (['mahlzeit_households', 'mahlzeit_members', 'mahlzeit_items', 'mahlzeit_categories', 'mahlzeit_dishes'] as $table) {
 			$this->assertSame(0, $this->countRows($table, $household), $table);
 		}
 	}

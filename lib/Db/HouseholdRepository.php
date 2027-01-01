@@ -16,12 +16,12 @@ use OCP\IDBConnection;
  * Plain query builder instead of entities: the sync reads "everything newer than a revision"
  * from tables with a composite key, which neither QBMapper nor the ORM of Nextcloud 35 support.
  *
- * @psalm-type Table = 'mahlzeit_items'|'mahlzeit_categories'
+ * @psalm-type Table = 'mahlzeit_items'|'mahlzeit_categories'|'mahlzeit_dishes'
  * @psalm-type Invitation = array{id: int, household: int, userId: string, invitedBy: string}
  */
 class HouseholdRepository {
 	/** @var list<Table> */
-	private const array TABLES = ['mahlzeit_items', 'mahlzeit_categories'];
+	private const array TABLES = ['mahlzeit_items', 'mahlzeit_categories', 'mahlzeit_dishes'];
 
 	public function __construct(
 		private IDBConnection $db,
@@ -95,15 +95,23 @@ class HouseholdRepository {
 
 	/** @param Table $table */
 	public function exists(string $table, int $household, string $id): bool {
+		return $this->find($table, $household, $id) !== null;
+	}
+
+	/**
+	 * @param Table $table
+	 * @return ?array<string, mixed>
+	 */
+	public function find(string $table, int $household, string $id): ?array {
 		$qb = $this->db->getQueryBuilder();
-		$result = $qb->select('id')
+		$result = $qb->select('*')
 			->from($table)
 			->where($qb->expr()->eq('household_id', $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->eq('id', $qb->createNamedParameter($id)))
 			->executeQuery();
-		$found = $result->fetchOne() !== false;
+		$row = $result->fetch();
 		$result->closeCursor();
-		return $found;
+		return $row === false ? null : $row;
 	}
 
 	/**
@@ -135,6 +143,17 @@ class HouseholdRepository {
 			$qb->set($column, $qb->createNamedParameter($value, $this->type($value)));
 		}
 		$qb->executeStatement();
+	}
+
+	public function removeLeftovers(int $household, string $dishId, int $deletedAt, int $revision): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update('mahlzeit_dishes')
+			->set('deleted_at', $qb->createNamedParameter($deletedAt, IQueryBuilder::PARAM_INT))
+			->set('revision', $qb->createNamedParameter($revision, IQueryBuilder::PARAM_INT))
+			->where($qb->expr()->eq('household_id', $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('leftovers_of', $qb->createNamedParameter($dishId)))
+			->andWhere($qb->expr()->isNull('deleted_at'))
+			->executeStatement();
 	}
 
 	/** @return list<string> account ids */
