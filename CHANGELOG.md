@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.2
+
+- The app opens the last view again, also after Nextcloud has asked for the login. The chosen shop and tiles or list stay too
+- Installed on a phone or computer, the app hides the bar of Nextcloud
+
 ## 0.13.1
 
 - Week, list, dishes and pantry have their own addresses, for bookmarks and the back button
