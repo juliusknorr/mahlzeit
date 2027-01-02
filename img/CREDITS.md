@@ -1,6 +1,6 @@
 # Pictures
 
-`pictures.webp` is made by `npm run pictures`, from our own drawings in `scripts/pictures` (AGPL-3.0-or-later, drawn with AI) and two open source sets:
+`pictures.webp` is made by `npm run pictures`, from our own drawings in `scripts/pictures` (CC0-1.0, drawn with AI, also in [grocery-icons](https://github.com/juliusknorr/grocery-icons)) and two open source sets:
 
 - [iconito food](https://github.com/iconi-to/free-food), MIT License, Copyright (c) 2026 iconito
 - [Noto Emoji](https://github.com/googlefonts/noto-emoji), Apache License 2.0, Copyright Google LLC
