@@ -133,6 +133,89 @@ describe('pantry', () => {
 		expect(pantry.findCode('4009999000011')).toBeUndefined()
 	})
 
+	describe('several packs with one scan', () => {
+		const packs = () => pantry.message.value!.packs!
+
+		it('buys them, and undo takes all of it back', () => {
+			addItem('a', 'Beans')
+			const { product, changes } = pantry.prepare('Beans', '40099996')
+			pantry.buy(product, 'cellar', changes)
+			packs().change(6)
+			packs().change(5)
+			expect(pantry.total(product.id)).toBe(5)
+			expect(packs().count).toBe(5)
+			expect(pantry.findCode('40099996')!.name).toBe('Beans')
+			expect(list()).toEqual([])
+			pantry.undo()
+			expect(get('Beans')).toBeUndefined()
+			expect(list()).toEqual(['Beans'])
+		})
+
+		it('takes them, not more than there are, and the list follows', () => {
+			pantry.set(get('Rice'), 'cellar', 3)
+			pantry.take(get('Rice'), 'cellar')
+			expect(packs().max).toBe(3)
+			packs().change(4)
+			expect(pantry.total('Rice')).toBe(2)
+			packs().change(3)
+			expect(list()).toEqual(['Rice'])
+			packs().change(2)
+			expect([pantry.total('Rice'), list()]).toEqual([1, []])
+			pantry.undo()
+			expect(pantry.total('Rice')).toBe(3)
+		})
+
+		it('counts them on top of what was counted', () => {
+			pantry.noteOne(get('Rice'), 'cellar')
+			pantry.noteOne(get('Rice'), 'cellar')
+			packs().change(4)
+			expect(pantry.noted('Rice', 'cellar')).toBe(5)
+			pantry.undo()
+			expect(pantry.noted('Rice', 'cellar')).toBe(1)
+		})
+
+		it.each([0, -1, 1.5, Number.NaN, 1000])('ignores %s', (count) => {
+			pantry.buy(get('Rice'), 'cellar')
+			packs().change(count)
+			expect(pantry.total('Rice')).toBe(1)
+		})
+
+		it('does not count twice when somebody else has changed the stock', () => {
+			pantry.buy(get('Rice'), 'cellar')
+			const { change } = packs()
+			usePantry(store).set(get('Rice'), 'cellar', 8)
+			change(3)
+			expect(pantry.total('Rice')).toBe(8)
+		})
+
+		it('does not overwrite what was changed about a new product', () => {
+			const { product, changes } = pantry.prepare('Beans', '40099996')
+			pantry.buy(product, 'cellar', changes)
+			const { change, isCurrent } = packs()
+			expect(isCurrent()).toBe(true)
+			store.change({ type: 'product', id: product.id, fields: { name: 'White beans' } })
+			expect(isCurrent()).toBe(false)
+			change(2)
+			expect(pantry.total(get('White beans').id)).toBe(1)
+		})
+
+		it('ends when the household stops counting', () => {
+			pantry.set(get('Rice'), 'cellar', 3)
+			pantry.take(get('Rice'), 'cellar')
+			const { change } = packs()
+			pantry.setCounting(false)
+			change(2)
+			expect(list()).toEqual([])
+			expect(pantry.amount('Rice', 'cellar')).toBe(2)
+		})
+
+		it('has nothing to offer without packs', () => {
+			pantry.setCounting(false)
+			pantry.buy(get('Rice'), 'cellar')
+			expect(packs()).toBeUndefined()
+		})
+	})
+
 	describe('stocktaking', () => {
 		beforeEach(() => {
 			pantry.set(get('Rice'), 'cellar', 3)

@@ -164,6 +164,7 @@ const choice = ref<{ product: Product, changes: Change[] }>()
 const lookup = ref<'' | 'busy' | 'none'>('')
 const suggestion = ref('')
 let asked = 0
+let last = ''
 const typed = ref('')
 const wrong = ref(false)
 const failed = ref(false)
@@ -190,8 +191,18 @@ function forget() {
 	choice.value = undefined
 }
 
+/** The number of packs while somebody types it. To leave it saves it. */
+const typingField = () => (document.activeElement as HTMLElement | null)?.closest<HTMLInputElement>('.packs input')
+
 function switchTo(next: 'empty' | 'buy') {
+	if (next === mode.value) {
+		return
+	}
+	typingField()?.blur()
 	mode.value = next
+	if (!props.pantry.message.value?.ask) {
+		props.pantry.forgetMessage()
+	}
 	choice.value = undefined
 }
 
@@ -256,6 +267,7 @@ async function read(text: string) {
 	if (found === '') {
 		return false
 	}
+	last = found
 	hit.value = true
 	setTimeout(() => (hit.value = false), 600)
 	navigator.vibrate?.(60)
@@ -293,8 +305,15 @@ function save(text: string) {
 
 /** One pack after the other: the next one waits until the question is answered */
 function readPicture(text: string) {
-	if (code.value === '' && !choice.value) {
-		read(text)
+	// Somebody types how many there are, with the same pack in the other hand
+	const typing = typingField()
+	if (code.value === '' && !choice.value && !(typing && readCode(text) === last)) {
+		// Saves what was typed before the next one
+		typing?.blur()
+		// It was the last one, and that question comes first
+		if (!typing || !props.pantry.message.value?.ask) {
+			read(text)
+		}
 	}
 }
 

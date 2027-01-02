@@ -152,6 +152,7 @@ const rest = ref<'keep' | 'gone'>('keep')
 watch(placeId, () => {
 	reviewing.value = false
 	rest.value = 'keep'
+	props.pantry.forgetMessage()
 })
 const toList = ref(props.pantry.emptyRule.value !== 'ask')
 const found = ref('')
