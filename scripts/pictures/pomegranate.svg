@@ -1,0 +1,32 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path fill="#b11f38" d="M17 16L13 5L21 8L24 2L27 9L35 5L31 16"/>
+<ellipse fill="#aa1b33" cx="26" cy="34" rx="23" ry="23"/>
+<ellipse fill="#d92e42" cx="24" cy="32" rx="21" ry="21"/>
+<ellipse fill="#f36368" cx="13" cy="24" rx="4" ry="8" transform="rotate(34 13 24)"/>
+<ellipse fill="#c3213e" cx="42" cy="42" rx="20" ry="20"/>
+<ellipse fill="#ffe0a2" cx="42" cy="41" rx="18" ry="18"/>
+<ellipse fill="#bd1537" cx="36" cy="30" rx="3.8" ry="4.6" transform="rotate(30 36 30)"/>
+<ellipse fill="#ff5960" cx="35" cy="29" rx="1.8" ry="2" transform="rotate(30 35 29)"/>
+<ellipse fill="#bd1537" cx="44" cy="29" rx="3.8" ry="4.6"/>
+<ellipse fill="#ff5960" cx="43" cy="28" rx="1.8" ry="2"/>
+<ellipse fill="#bd1537" cx="31" cy="37" rx="3.8" ry="4.6"/>
+<ellipse fill="#ff5960" cx="30" cy="36" rx="1.8" ry="2"/>
+<ellipse fill="#bd1537" cx="39" cy="37" rx="3.8" ry="4.6" transform="rotate(-20 39 37)"/>
+<ellipse fill="#ff5960" cx="38" cy="36" rx="1.8" ry="2" transform="rotate(-20 38 36)"/>
+<ellipse fill="#bd1537" cx="50" cy="34" rx="3.8" ry="4.6" transform="rotate(45 50 34)"/>
+<ellipse fill="#ff5960" cx="49" cy="33" rx="1.8" ry="2" transform="rotate(45 49 33)"/>
+<ellipse fill="#bd1537" cx="53" cy="41" rx="3.8" ry="4.6"/>
+<ellipse fill="#ff5960" cx="52" cy="40" rx="1.8" ry="2"/>
+<ellipse fill="#bd1537" cx="46" cy="42" rx="3.8" ry="4.6" transform="rotate(28 46 42)"/>
+<ellipse fill="#ff5960" cx="45" cy="41" rx="1.8" ry="2" transform="rotate(28 45 41)"/>
+<ellipse fill="#bd1537" cx="32" cy="46" rx="3.8" ry="4.6" transform="rotate(-45 32 46)"/>
+<ellipse fill="#ff5960" cx="31" cy="45" rx="1.8" ry="2" transform="rotate(-45 31 45)"/>
+<ellipse fill="#bd1537" cx="39" cy="47" rx="3.8" ry="4.6" transform="rotate(15 39 47)"/>
+<ellipse fill="#ff5960" cx="38" cy="46" rx="1.8" ry="2" transform="rotate(15 38 46)"/>
+<ellipse fill="#bd1537" cx="49" cy="50" rx="3.8" ry="4.6" transform="rotate(45 49 50)"/>
+<ellipse fill="#ff5960" cx="48" cy="49" rx="1.8" ry="2" transform="rotate(45 48 49)"/>
+<ellipse fill="#bd1537" cx="41" cy="53" rx="3.8" ry="4.6" transform="rotate(90 41 53)"/>
+<ellipse fill="#ff5960" cx="40" cy="52" rx="1.8" ry="2" transform="rotate(90 40 52)"/>
+</svg>

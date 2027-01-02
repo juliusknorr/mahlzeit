@@ -1,0 +1,18 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect fill="#4786a3" x="23" y="5" width="38" height="49" rx="3"/>
+<rect fill="#9ae5fa" x="26" y="8" width="32" height="42" rx="1"/>
+<path fill="#d9f9ff" d="M26 31L46 8H55L26 42ZM36 50L58 23V29L41 50Z"/>
+<path fill="#fff" d="M47 10L50 19L57 22L50 24L47 33L44 24L37 22L44 19Z"/>
+<circle fill="#fff" cx="52" cy="39" r="3"/>
+<path fill="#294da8" d="M10 19Q11 26 6 31Q15 30 15 19Z"/>
+<path fill="#326dcf" d="M3 12H23L32 17V22H17L12 18H3Z"/>
+<path fill="#64bafb" d="M3 12H23L30 16H3Z"/>
+<rect fill="#ff6e54" x="2" y="12" width="6" height="7" rx="1"/>
+<rect fill="#234990" x="17" y="21" width="13" height="6" rx="1"/>
+<path fill="#b8edf8" d="M17 27H30C25 40 39 36 37 57Q36 61 30 61H9Q2 60 5 51C8 41 19 39 17 27"/>
+<path fill="#2364cb" d="M11 44Q21 41 32 44L35 56Q34 59 30 59H9Q3 58 11 44"/>
+<path fill="#2998f1" d="M11 44Q21 41 28 44V58H9Q3 58 11 44"/>
+<rect fill="#89dcff" x="13" y="47" width="4" height="9" rx="2"/>
+</svg>

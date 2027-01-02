@@ -1,0 +1,22 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<g transform="translate(28 28) rotate(-14) scale(1)">
+<path fill="#a45128" d="M-19-4C-32-30 32-30 19-4V19Q19 23 15 23H-15Q-19 23-19 19Z"/>
+<path fill="#e69947" d="M-19-6C-32-32 32-32 19-6V17Q19 21 15 21H-15Q-19 21-19 17Z"/>
+<path fill="#ffe5ac" d="M-15-7C-27-26 27-26 15-7V16H-15Z"/>
+<circle fill="#efc07b" cx="-8" cy="-7" r="2"/>
+<circle fill="#efc07b" cx="6" cy="9" r="2"/>
+<circle fill="#efc07b" cx="10" cy="4" r="1"/>
+<circle fill="#efc07b" cx="-4" cy="-12" r="1"/>
+</g>
+<g transform="translate(36 36) rotate(10) scale(1)">
+<path fill="#a45128" d="M-19-4C-32-30 32-30 19-4V19Q19 23 15 23H-15Q-19 23-19 19Z"/>
+<path fill="#e69947" d="M-19-6C-32-32 32-32 19-6V17Q19 21 15 21H-15Q-19 21-19 17Z"/>
+<path fill="#ffe5ac" d="M-15-7C-27-26 27-26 15-7V16H-15Z"/>
+<circle fill="#efc07b" cx="-8" cy="-7" r="2"/>
+<circle fill="#efc07b" cx="6" cy="9" r="2"/>
+<circle fill="#efc07b" cx="10" cy="4" r="1"/>
+<circle fill="#efc07b" cx="-4" cy="-12" r="1"/>
+</g>
+</svg>

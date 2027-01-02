@@ -10,7 +10,8 @@ import iconito from '@iconify-json/iconito/icons.json' with { type: 'json' }
 import noto from '@iconify-json/noto/icons.json' with { type: 'json' }
 import { Buffer } from 'node:buffer'
 import { createHash } from 'node:crypto'
-import { writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
 import sharp from 'sharp'
 import { DISH_WORDS, PICTURE_WORDS } from '../src/pictureWords.ts'
@@ -19,11 +20,16 @@ const SIZE = 128
 const MARGIN = 4
 const COLUMNS = 14
 
-/** Names that differ from ours */
-const NOTO_NAMES = { berries: 'blueberries', pumpkin: 'jack-o-lantern' }
+/** Names that differ from ours, iconito calls its muffin a sweet croissant */
+const SET_NAMES = { muffin: 'croissant-sweet', berries: 'blueberries', pumpkin: 'jack-o-lantern' }
 
-function toSvg(name) {
-	for (const [set, key] of [[iconito, name], [noto, NOTO_NAMES[name] ?? name]]) {
+async function toSvg(name) {
+	const own = `scripts/pictures/${name}.svg`
+	if (existsSync(own)) {
+		return readFile(own, 'utf8')
+	}
+	for (const set of [iconito, noto]) {
+		const key = SET_NAMES[name] ?? name
 		const icon = set.icons[key] ?? set.icons[set.aliases?.[key]?.parent]
 		if (icon) {
 			const width = icon.width ?? set.width ?? 16
@@ -38,12 +44,12 @@ const names = Object.keys({ ...PICTURE_WORDS, ...DISH_WORDS })
 const rows = Math.ceil(names.length / COLUMNS)
 const inner = SIZE - 2 * MARGIN
 const pictures = await Promise.all(names.map(async (name, index) => ({
-	input: await sharp(Buffer.from(toSvg(name)), { density: 144 }).resize(inner, inner, { fit: 'contain', background: '#0000' }).png().toBuffer(),
+	input: await sharp(Buffer.from(await toSvg(name)), { density: 144 }).resize(inner, inner, { fit: 'contain', background: '#0000' }).png().toBuffer(),
 	left: (index % COLUMNS) * SIZE + MARGIN,
 	top: Math.floor(index / COLUMNS) * SIZE + MARGIN,
 })))
 const sheet = await sharp({ create: { width: COLUMNS * SIZE, height: rows * SIZE, channels: 4, background: '#0000' } })
-	.composite(pictures).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toBuffer()
+	.composite(pictures).webp({ quality: 72, alphaQuality: 80, effort: 6 }).toBuffer()
 
 await writeFile('img/pictures.webp', sheet)
 await writeFile('src/pictures.json', JSON.stringify({ hash: createHash('sha256').update(sheet).digest('hex').slice(0, 8), columns: COLUMNS, rows, names }, null, '\t') + '\n')

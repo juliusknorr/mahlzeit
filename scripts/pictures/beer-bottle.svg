@@ -1,0 +1,14 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path fill="#602d20" d="M25 6H39L40 22Q46 27 46 32V57Q46 61 32 61T18 57V32Q18 27 24 22Z"/>
+<path fill="#995025" d="M25 6H35V22L40 29V57H18V32L24 22Z"/>
+<rect fill="#ffefc3" x="18" y="32" width="28" height="21" rx="2"/>
+<rect fill="#e3b279" x="40" y="32" width="6" height="21" rx="2"/>
+<rect opacity=".4" fill="#fff" x="27" y="9" width="3" height="13" rx="2"/>
+<rect fill="#ef8c20" x="24" y="15" width="16" height="6" rx="2"/>
+<rect fill="#ef8c20" x="23" y="3" width="18" height="6" rx="2"/>
+<rect fill="#ffca32" x="23" y="3" width="14" height="5" rx="2"/>
+<rect opacity=".4" fill="#fff" x="25" y="4" width="2" height="3" rx="1"/>
+<ellipse fill="#30804a" cx="32" cy="42" rx="8" ry="8"/>
+<path fill="#ffca32" d="M32 35L34 40L39 40L35 44L36 48L32 45L28 48L29 44L25 40L30 40"/></svg>

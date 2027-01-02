@@ -1,0 +1,40 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<g transform="translate(4 4) rotate(0) scale(0.88)">
+<g transform="translate(29 23) rotate(-34) scale(1)">
+<path fill="#73a342" d="M0 0Q-16-2-12-10L-7-10Q-9-22-1-18Q6-23 6-12Q16-16 12-6Q10-1 0 0"/>
+<path fill="#457831" d="M0 0L-8-8L-1-5L0-16L3-6L10-10Q7-2 0 0"/>
+</g>
+<g transform="translate(39 22) rotate(14) scale(1)">
+<path fill="#73a342" d="M0 0Q-16-2-12-10L-7-10Q-9-22-1-18Q6-23 6-12Q16-16 12-6Q10-1 0 0"/>
+<path fill="#457831" d="M0 0L-8-8L-1-5L0-16L3-6L10-10Q7-2 0 0"/>
+</g>
+<g transform="translate(46 27) rotate(53) scale(1)">
+<path fill="#73a342" d="M0 0Q-16-2-12-10L-7-10Q-9-22-1-18Q6-23 6-12Q16-16 12-6Q10-1 0 0"/>
+<path fill="#457831" d="M0 0L-8-8L-1-5L0-16L3-6L10-10Q7-2 0 0"/>
+</g>
+<path fill="#73a342" d="M10 37L32 18L33 22L29 39L40 18L49 36L40 31L40 23L32 40L27 38L29 25Z"/>
+<g transform="translate(14 36) rotate(25) scale(1)">
+<path fill="#d7d9bb" d="M-10 0H10Q8 9 2 12Q2 17-3 20Q0 16-2 12Q-10 8-10 0"/>
+<path fill="#fff6e3" d="M-10 0H7Q6 10-2 12Q-9 10-10 0"/>
+<path fill="#cd2040" d="M-9 6C-18-16 16-17 10 4Q6 11-9 6"/>
+<ellipse fill="#ef3450" cx="-2" cy="-2" rx="9" ry="8"/>
+<ellipse fill="#ff8892" cx="-6" cy="-5" rx="3" ry="1.5" transform="rotate(-35 -6 -5)"/>
+</g>
+<g transform="translate(48 38) rotate(-14) scale(1)">
+<path fill="#d7d9bb" d="M-10 0H10Q8 9 2 12Q2 17-3 20Q0 16-2 12Q-10 8-10 0"/>
+<path fill="#fff6e3" d="M-10 0H7Q6 10-2 12Q-9 10-10 0"/>
+<path fill="#cd2040" d="M-9 6C-18-16 16-17 10 4Q6 11-9 6"/>
+<ellipse fill="#ef3450" cx="-2" cy="-2" rx="9" ry="8"/>
+<ellipse fill="#ff8892" cx="-6" cy="-5" rx="3" ry="1.5" transform="rotate(-35 -6 -5)"/>
+</g>
+<g transform="translate(29 43) rotate(9) scale(1)">
+<path fill="#d7d9bb" d="M-10 0H10Q8 9 2 12Q2 17-3 20Q0 16-2 12Q-10 8-10 0"/>
+<path fill="#fff6e3" d="M-10 0H7Q6 10-2 12Q-9 10-10 0"/>
+<path fill="#cd2040" d="M-9 6C-18-16 16-17 10 4Q6 11-9 6"/>
+<ellipse fill="#ef3450" cx="-2" cy="-2" rx="9" ry="8"/>
+<ellipse fill="#ff8892" cx="-6" cy="-5" rx="3" ry="1.5" transform="rotate(-35 -6 -5)"/>
+</g>
+</g>
+</svg>

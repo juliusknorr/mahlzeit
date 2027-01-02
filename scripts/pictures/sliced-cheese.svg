@@ -1,0 +1,24 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<g transform="translate(32 32) rotate(17) scale(1)">
+<rect fill="#d67614" x="-22" y="-21" width="44" height="46" rx="4"/>
+<rect fill="#ed9625" x="-22" y="-22" width="44" height="43" rx="4"/>
+</g>
+<g transform="translate(32 32) rotate(-12) scale(1)">
+<rect fill="#ed9625" x="-22" y="-21" width="44" height="46" rx="4"/>
+<rect fill="#ffce42" x="-22" y="-22" width="44" height="43" rx="4"/>
+</g>
+<g transform="translate(32 32) rotate(3) scale(1)">
+<rect fill="#eda221" x="-22" y="-21" width="44" height="46" rx="4"/>
+<rect fill="#ffdc55" x="-22" y="-22" width="44" height="43" rx="4"/>
+</g>
+<circle fill="#ed9625" cx="21" cy="22" r="6"/>
+<ellipse fill="#f6ae22" cx="21" cy="23" rx="5.5" ry="5"/>
+<circle fill="#ed9625" cx="43" cy="19" r="3"/>
+<ellipse fill="#f6ae22" cx="43" cy="20" rx="2.5" ry="2"/>
+<circle fill="#ed9625" cx="37" cy="37" r="7"/>
+<ellipse fill="#f6ae22" cx="37" cy="38" rx="6.5" ry="6"/>
+<circle fill="#ed9625" cx="19" cy="44" r="3"/>
+<ellipse fill="#f6ae22" cx="19" cy="45" rx="2.5" ry="2"/>
+</svg>

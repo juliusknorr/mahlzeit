@@ -1,0 +1,43 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<g transform="translate(32 32) rotate(-31) scale(1)">
+<g transform="translate(0 -16) rotate(0) scale(1)">
+<rect fill="#b95a18" x="-23" y="-6" width="46" height="15" rx="4"/>
+<rect fill="#f59b25" x="-23" y="-7" width="46" height="12" rx="4"/>
+<circle fill="#ffd665" cx="-16" cy="-3" r="2"/>
+<circle fill="#ffd665" cx="-7" cy="1" r="1"/>
+<circle fill="#ffd665" cx="4" cy="-4" r="2"/>
+<circle fill="#ffd665" cx="13" cy="1" r="2"/>
+<circle fill="#ffd665" cx="18" cy="-3" r="1"/>
+<circle fill="#d06b19" cx="-11" cy="-1" r="1.5"/>
+<circle fill="#d06b19" cx="1" cy="1" r="1"/>
+<circle fill="#d06b19" cx="10" cy="-3" r="1"/>
+</g>
+<rect fill="#b95a18" x="-23" y="-6" width="46" height="15" rx="4"/>
+<rect fill="#f59b25" x="-23" y="-7" width="46" height="12" rx="4"/>
+<circle fill="#ffd665" cx="-16" cy="-3" r="2"/>
+<circle fill="#ffd665" cx="-7" cy="1" r="1"/>
+<circle fill="#ffd665" cx="4" cy="-4" r="2"/>
+<circle fill="#ffd665" cx="13" cy="1" r="2"/>
+<circle fill="#ffd665" cx="18" cy="-3" r="1"/>
+<circle fill="#d06b19" cx="-11" cy="-1" r="1.5"/>
+<circle fill="#d06b19" cx="1" cy="1" r="1"/>
+<circle fill="#d06b19" cx="10" cy="-3" r="1"/>
+<g transform="translate(-1 16) rotate(0) scale(1)">
+<rect fill="#b95a18" x="-23" y="-6" width="46" height="15" rx="4"/>
+<rect fill="#f59b25" x="-23" y="-7" width="46" height="12" rx="4"/>
+<circle fill="#ffd665" cx="-16" cy="-3" r="2"/>
+<circle fill="#ffd665" cx="-7" cy="1" r="1"/>
+<circle fill="#ffd665" cx="4" cy="-4" r="2"/>
+<circle fill="#ffd665" cx="13" cy="1" r="2"/>
+<circle fill="#ffd665" cx="18" cy="-3" r="1"/>
+<circle fill="#d06b19" cx="-11" cy="-1" r="1.5"/>
+<circle fill="#d06b19" cx="1" cy="1" r="1"/>
+<circle fill="#d06b19" cx="10" cy="-3" r="1"/>
+<rect fill="#ffcf68" x="7" y="-7" width="16" height="16" rx="3"/>
+<rect fill="#fffdf3" x="9" y="-5" width="12" height="12" rx="2"/>
+<path fill="#bccbd7" d="M9 5L17 0L14 5L21 2V7H9Z"/>
+</g>
+</g>
+</svg>

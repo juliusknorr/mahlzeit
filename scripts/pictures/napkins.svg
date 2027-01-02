@@ -1,0 +1,23 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<g transform="translate(0 26)"><path fill="#db583d" d="M4 10L37 1L60 10V21L25 30L4 21Z"/>
+<path fill="#f59856" d="M4 10L37 1L60 10L25 20V30L4 21Z"/>
+<path opacity=".5" fill="#fff" d="M6 11L25 18L53 11L25 21Z"/>
+<path fill="#db583d" d="M6 15L22 22V25L6 18Z"/>
+</g><g transform="translate(0 20)"><path fill="#f08645" d="M4 10L37 1L60 10V21L25 30L4 21Z"/>
+<path fill="#ffcb68" d="M4 10L37 1L60 10L25 20V30L4 21Z"/>
+<path opacity=".5" fill="#fff" d="M6 11L25 18L53 11L25 21Z"/>
+<path fill="#f08645" d="M6 15L22 22V25L6 18Z"/>
+</g><g transform="translate(0 14)"><path fill="#eb5a54" d="M4 10L37 1L60 10V21L25 30L4 21Z"/>
+<path fill="#ff9575" d="M4 10L37 1L60 10L25 20V30L4 21Z"/>
+<path opacity=".5" fill="#fff" d="M6 11L25 18L53 11L25 21Z"/>
+<path fill="#eb5a54" d="M6 15L22 22V25L6 18Z"/>
+</g><g transform="translate(0 8)"><path fill="#ef7064" d="M4 10L37 1L60 10V21L25 30L4 21Z"/>
+<path fill="#ffb69e" d="M4 10L37 1L60 10L25 20V30L4 21Z"/>
+<path opacity=".5" fill="#fff" d="M6 11L25 18L53 11L25 21Z"/>
+<path fill="#ef7064" d="M6 15L22 22V25L6 18Z"/>
+</g><path fill="#fff0d3" d="M5 18L37 9L25 28Z"/>
+<path fill="#ec7666" d="M25 28L37 9L39 10Z"/>
+<path fill="#ffd9ba" d="M30 28L56 20V39L30 46Z"/>
+<path fill="#ff927b" d="M30 28L56 20L30 46Z"/></svg>
