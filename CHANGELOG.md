@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+- The week plan shows up in Nextcloud Calendar
+- Ideas for a day without a dish: what was not on the plan for a while
+- Several shops, each with its own order of the categories
+- On Android, share a recipe from the browser to Mahlzeit
+- Ingredients adjust to the number of servings
+
 ## 0.6.0
 
 - Recipes: take a dish with its ingredients from a recipe link or the Cookbook app
