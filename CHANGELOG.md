@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0
+
+- Ideas for dishes below the week: one tap plans a dish on the next day without one, a button shows other ideas
+- Add a dish straight from the search under Dishes, with a preview of its picture
+- The button for the store order is called "Shops and categories" now
+
 ## 0.13.2
 
 - The app opens the last view again, also after Nextcloud has asked for the login. The chosen shop and tiles or list stay too
