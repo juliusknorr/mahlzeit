@@ -6,7 +6,7 @@
 import type { Browser, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { headers, offlineReady, reset, signIn, SYNC } from './helpers.ts'
+import { collected, headers, offlineReady, reset, signIn, SYNC } from './helpers.ts'
 
 const title = (page: Page) => page.getByLabel('Dish', { exact: true })
 const ingredients = (page: Page) => page.getByLabel('Ingredients (optional), one per line')
@@ -17,11 +17,11 @@ const sidebar = (page: Page) => page.locator('#app-sidebar-vue')
 /** Dishes straight to the server */
 async function plan(browser: Browser, dishes: { title: string, daysAgo: number, ingredients?: string, url?: string }[]) {
 	const context = await browser.newContext({ extraHTTPHeaders: headers('ben') })
-	const response = await context.request.post(SYNC, { data: { changes: dishes.map(({ daysAgo, ...fields }) => ({
+	const response = await context.request.post(SYNC, { data: { changes: [...dishes.map(({ daysAgo, ...fields }) => ({
 		type: 'dish',
 		id: crypto.randomUUID(),
 		fields: { ...fields, position: 1, day: new Date(Date.now() - daysAgo * 86_400_000).toLocaleDateString('sv') },
-	})) } })
+	})), ...collected(dishes.map((dish) => ({ title: dish.title, ingredients: dish.ingredients, url: dish.url })))] } })
 	expect(response.ok()).toBe(true)
 	await context.close()
 }

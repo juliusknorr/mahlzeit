@@ -9,7 +9,7 @@ Nextcloud 35 app. PHP 8.3, Vue 3 with TypeScript, `@nextcloud/vue`.
 - PHP tests need a Nextcloud with the app installed: as `www-data` in `<server>/apps/mahlzeit` run `php vendor/bin/phpunit -c tests/phpunit.xml`. `NEXTCLOUD_ROOT` if the app is mounted from elsewhere
 - Browser tests: `NEXTCLOUD_URL=... npm run e2e`, accounts `anna` (German) and `ben` with `Test-Pass-123`. `PRETTY_URLS=1` if the server has no `/index.php/` in its links. `.github/workflows/checks.yml` shows the whole setup
 - Real time with the real notify_push: `scripts/real-time.sh` (docker, not part of CI). Run it after changes to `src/live.ts` or `lib/Service/PushService.php`
-- Pictures: edit `src/pictureWords.ts`, then `npm run pictures` (writes `img/pictures.webp` and `src/pictures.json`, both are committed)
+- Pictures: edit `src/pictureWords.ts` (items and dishes have their own words), then `npm run pictures` (writes `img/pictures.webp` and `src/pictures.json`, both are committed)
 - Package: `make package` from a clean checkout
 
 Do not claim a suite passes that could not run.
@@ -34,6 +34,11 @@ Do not claim a suite passes that could not run.
 ## Week plan
 - `src/drag.ts` lets Sortable move the elements, then puts them back before the data changes. Vue must not render the week in between (`held` in `WeekPlan.vue`)
 - Days are text like `2027-01-31`, always from the clock of the device, never through UTC
+
+## Dishes
+- A dish without a day is in the collection (`DishList.vue`), every other one is in the plan. Code that goes over all dishes has to decide which it means
+- Planning copies. Changes in the plan count for that day, the collection changes only in its own view or with "Keep these changes for next time". `collectDish` adds new titles when the sidebar closes and fills in what was empty
+- Titles link the two, without regard to upper and lower case. Suggestions and ideas only offer what is in the collection
 
 ## Calendar
 - `lib/Dav/` is a calendar plugin of the dav app (`sabre` in `appinfo/info.xml`), it builds the events from the dishes on every request. `OCP\Calendar\ICalendarProvider` has no ETag and no sync token, phones need both

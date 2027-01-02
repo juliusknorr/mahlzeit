@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Dish, Item } from './types.ts'
+import type { Change, Dish, Item } from './types.ts'
 
-import { deriveId } from './id.ts'
+import { createId, deriveId } from './id.ts'
 import { addDays } from './week.ts'
 
 const HALF_LIFE = 60 * 24 * 60 * 60 * 1000
@@ -60,19 +60,104 @@ export function itemHistory(items: Item[]): Known<Item>[] {
 	return collect(items.filter(({ done, deleted }) => done || !deleted), ({ name }) => name, ({ createdAt }) => createdAt)
 }
 
+/** What is planned again when a dish of the collection is used */
+export type Recipe = Pick<Dish, 'title' | 'ingredients' | 'servings' | 'scaling' | 'url'>
+
+/** @param dish dish of the plan or the collection */
+export function toRecipe(dish: Dish): Recipe {
+	const { title, ingredients, servings = 0, scaling = '', url = '' } = dish
+	return { title, ingredients, servings, scaling, url }
+}
+
 /**
- * Dishes planned before, also past and removed ones. Leftovers have no title and ingredients of their own.
+ * The dishes to plan from, the most often and most recently planned first
+ *
+ * @param dishes all known dishes, those without a day are the collection
+ */
+export function dishCollection(dishes: Dish[]): Known<Dish>[] {
+	const planned = collect(
+		dishes.filter(({ day, title, leftoversOf }) => day !== '' && title !== '' && leftoversOf === ''),
+		({ title }) => title,
+		({ day }) => Date.parse(day),
+	)
+	const places = new Map(planned.map(({ key, count }, place) => [key, { place, count }]))
+	return dishes.filter(({ day, title, deleted }) => day === '' && title !== '' && !deleted)
+		.map((latest) => {
+			const key = latest.title.toLowerCase()
+			return { key, latest, ...(places.get(key) ?? { place: places.size, count: 0 }) }
+		})
+		.sort((a, b) => a.place - b.place || a.key.localeCompare(b.key) || a.latest.id.localeCompare(b.latest.id))
+}
+
+/**
+ * The dish with this title in the collection. One that was removed only if there is no other.
  *
  * @param dishes all known dishes
- * @param except id of the dish that is being edited
+ * @param title in any spelling
  */
-export function dishHistory(dishes: Dish[], except: string): Known<Dish>[] {
-	return collect(
-		dishes.filter(({ id, title, leftoversOf }) => id !== except && title !== '' && leftoversOf === ''),
-		({ title }) => title,
-		// Planned twice on one day: the one that was not removed
-		({ day, deleted }) => Date.parse(day) + (deleted ? 0 : 1),
-	)
+export function findCollected(dishes: Dish[], title: string): Dish | undefined {
+	const key = title.trim().toLowerCase()
+	return dishes.filter((dish) => dish.day === '' && dish.title.toLowerCase() === key)
+		.sort((a, b) => Number(a.deleted) - Number(b.deleted) || a.id.localeCompare(b.id))[0]
+}
+
+/**
+ * Called when somebody is done with a planned dish: a new title joins the collection. What is there stays as
+ * it is, changes count for one day only. Just what was still empty is filled in.
+ *
+ * @param all all known dishes by id
+ * @param dish the planned dish
+ * @param isNew planned just now, that also brings back one that was removed from the collection
+ */
+export function collectDish(all: Record<string, Dish>, dish: Dish, isNew: boolean): Change[] {
+	if (dish.title === '' || dish.day === '' || dish.leftoversOf !== '' || dish.deleted) {
+		return []
+	}
+	const known = findCollected(Object.values(all), dish.title)
+	if (!known) {
+		// Two devices doing this get one. Taken if the one with this title was renamed.
+		const id = deriveId(`dish\n${dish.title.toLowerCase()}`)
+		return [{ type: 'dish', id: id in all ? createId() : id, fields: { ...toRecipe(dish), day: '' } }]
+	}
+	if (known.deleted) {
+		return isNew ? [{ type: 'dish', id: known.id, fields: { ...toRecipe(dish), deleted: false } }] : []
+	}
+	const { ingredients, servings, scaling, url } = toRecipe(dish)
+	const fields = {
+		...(known.ingredients === '' && ingredients !== '' && { ingredients, servings, scaling }),
+		...(!known.url && url !== '' && { url }),
+	}
+	return Object.keys(fields).length > 0 ? [{ type: 'dish', id: known.id, fields }] : []
+}
+
+export interface Uses {
+	/** How often it was eaten: its day is over and it is still in the plan */
+	count: number
+	last?: string
+	/** Next day it is planned for */
+	next?: string
+}
+
+/**
+ * When the household has had its dishes, by title in lower case
+ *
+ * @param dishes dishes in the plan, without removed ones
+ * @param today the current day
+ */
+export function dishUses(dishes: Dish[], today: string): Map<string, Uses> {
+	const uses = new Map<string, Uses>()
+	for (const { day, title } of dishes.filter(({ leftoversOf }) => leftoversOf === '')) {
+		const key = title.toLowerCase()
+		const use = uses.get(key) ?? { count: 0 }
+		uses.set(key, use)
+		if (day >= today) {
+			use.next = use.next && use.next < day ? use.next : day
+		} else {
+			use.count++
+			use.last = use.last && use.last > day ? use.last : day
+		}
+	}
+	return uses
 }
 
 /**
@@ -87,7 +172,7 @@ export function dishHistory(dishes: Dish[], except: string): Known<Dish>[] {
  * @param today the current day
  */
 export function findIdeas(all: Record<string, Dish>, day: string, today: string): Known<Dish>[] {
-	const planned = Object.values(all).filter(({ deleted }) => !deleted)
+	const planned = Object.values(all).filter(({ day, deleted }) => day !== '' && !deleted)
 	const pause = addDays(day, -PAUSE)
 	const recent = new Set(planned.filter((dish) => dish.day >= today || dish.day > pause)
 		.map(({ title, leftoversOf }) => (all[leftoversOf]?.title ?? title).toLowerCase()))

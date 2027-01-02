@@ -30,6 +30,12 @@ export async function reset(browser: Browser, user: string) {
 	await context.close()
 }
 
+/** The newest of each title as a change that puts it into the collection, like the app does when somebody is done with a dish */
+export function collected<T extends { title: string }>(dishes: T[]) {
+	return [...new Map(dishes.map((dish) => [dish.title.toLowerCase(), dish])).values()]
+		.map((fields) => ({ type: 'dish', id: crypto.randomUUID(), fields: { ...fields, day: '', position: 0 } }))
+}
+
 export function headers(user: string) {
 	return { 'OCS-APIRequest': 'true', Accept: 'application/json', Authorization: `Basic ${Buffer.from(`${user}:${PASSWORD}`).toString('base64')}` }
 }

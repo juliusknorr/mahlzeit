@@ -124,9 +124,18 @@ class SyncService {
 		}
 	}
 
-	/** All dishes, so leftovers and items keep the one they belong to */
+	/** All dishes, so leftovers and items keep the one they belong to. The collection gets those it does not have. */
 	public function copyDishes(int $from, int $to, int $revision): void {
+		$collected = [];
+		foreach ($this->repository->findNewer('mahlzeit_dishes', $to, 0) as $dish) {
+			if ($dish['deleted_at'] === null && (string)$dish['day'] === '') {
+				$collected[mb_strtolower((string)$dish['title'])] = true;
+			}
+		}
 		foreach ($this->repository->findNewer('mahlzeit_dishes', $from, 0) as $dish) {
+			if ((string)$dish['day'] === '' && isset($collected[mb_strtolower((string)$dish['title'])])) {
+				continue;
+			}
 			if ($dish['deleted_at'] !== null || $this->repository->exists('mahlzeit_dishes', $to, (string)$dish['id'])) {
 				continue;
 			}
@@ -216,7 +225,7 @@ class SyncService {
 				$this->repository->removeLeftovers($household, $change['id'], $this->time->getTime(), $revision);
 			}
 		} elseif ($table === 'mahlzeit_dishes') {
-			$this->insertDish($household, $change['id'], $values, $fields['leftoversOf'] ?? '');
+			$this->insertDish($household, $change['id'], $values, $fields);
 		} elseif (isset($values['name'])) {
 			if ($table === 'mahlzeit_items') {
 				$createdAt = $fields['createdAt'] ?? null;
@@ -226,8 +235,16 @@ class SyncService {
 		}
 	}
 
-	/** @param array<string, string|bool|float|int|null> $values */
-	private function insertDish(int $household, string $id, array $values, mixed $leftoversOf): void {
+	/**
+	 * A dish without a day is not in the plan, it is in the collection the next ones are planned from
+	 *
+	 * @param array<string, string|bool|float|int|null> $values
+	 */
+	private function insertDish(int $household, string $id, array $values, array $fields): void {
+		$leftoversOf = $fields['leftoversOf'] ?? '';
+		if (($fields['day'] ?? null) === '' && $leftoversOf === '') {
+			$values['day'] = '';
+		}
 		if (!isset($values['day'])) {
 			return;
 		}

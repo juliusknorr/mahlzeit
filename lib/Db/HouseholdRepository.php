@@ -40,6 +40,15 @@ class HouseholdRepository {
 		return $id === false ? null : (int)$id;
 	}
 
+	/** @return list<int> */
+	public function findHouseholds(): array {
+		$qb = $this->db->getQueryBuilder();
+		$result = $qb->select('id')->from('mahlzeit_households')->executeQuery();
+		$ids = array_map(intval(...), $result->fetchAll(\PDO::FETCH_COLUMN));
+		$result->closeCursor();
+		return $ids;
+	}
+
 	public function createHousehold(string $userId): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->insert('mahlzeit_households')
@@ -220,6 +229,8 @@ class HouseholdRepository {
 				$qb->expr()->eq('o.id', 'd.leftovers_of'),
 			))
 			->where($qb->expr()->eq('d.household_id', $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT)))
+			// Those in the collection were never in a calendar
+			->andWhere($qb->expr()->neq('d.day', $qb->createNamedParameter('')))
 			->andWhere($qb->expr()->orX($qb->expr()->gt('d.revision', $revision), $qb->expr()->gt('o.revision', $revision)))
 			->executeQuery();
 		$ids = array_map(strval(...), $result->fetchAll(\PDO::FETCH_COLUMN));

@@ -27,7 +27,7 @@ export interface Category {
 
 export interface Dish {
 	id: string
-	/** Like 2027-01-31 */
+	/** Like 2027-01-31. Empty: not in the plan, but in the collection the next ones are planned from. */
 	day: string
 	position: number
 	/** Empty for leftovers, they show the title of the original */

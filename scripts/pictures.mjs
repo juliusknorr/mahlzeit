@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import process from 'node:process'
 import sharp from 'sharp'
-import { PICTURE_WORDS } from '../src/pictureWords.ts'
+import { DISH_WORDS, PICTURE_WORDS } from '../src/pictureWords.ts'
 
 const SIZE = 128
 const MARGIN = 4
@@ -34,7 +34,7 @@ function toSvg(name) {
 	throw new Error(`No picture called ${name}`)
 }
 
-const names = Object.keys(PICTURE_WORDS)
+const names = Object.keys({ ...PICTURE_WORDS, ...DISH_WORDS })
 const rows = Math.ceil(names.length / COLUMNS)
 const inner = SIZE - 2 * MARGIN
 const pictures = await Promise.all(names.map(async (name, index) => ({

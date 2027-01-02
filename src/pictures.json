@@ -1,7 +1,7 @@
 {
-	"hash": "409b72c2",
+	"hash": "16c0c205",
 	"columns": 14,
-	"rows": 13,
+	"rows": 14,
 	"names": [
 		"apple",
 		"pear",
@@ -175,6 +175,28 @@
 		"gloves",
 		"umbrella",
 		"teddy-bear",
-		"shopping-bags"
+		"shopping-bags",
+		"lasagna",
+		"spaghetti",
+		"ramen",
+		"pie",
+		"stew",
+		"pot-of-food",
+		"shallow-pan-of-food",
+		"curry",
+		"salad",
+		"pancakes",
+		"cooking",
+		"taco",
+		"burrito",
+		"stuffed-flatbread",
+		"falafel",
+		"dumpling",
+		"hot-dog",
+		"sandwich",
+		"cut-of-meat",
+		"poultry-leg",
+		"meat-on-bone",
+		"fondue"
 	]
 }
