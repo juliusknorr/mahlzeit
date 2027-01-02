@@ -66,6 +66,8 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 	const on = computed(() => setting('pantry') === 'on')
 	/** Packs, or only in stock, low and empty */
 	const counting = computed(() => setting('stock') !== 'level')
+	/** Suggest names for new barcodes. Sends their number to Open Food Facts. */
+	const suggesting = computed(() => setting('names') !== 'off')
 	const emptyRule = computed<EmptyRule>(() => EMPTY_RULES.find((rule) => rule === setting('empty')) ?? EMPTY_RULES[0])
 
 	const products = computed<Product[]>(() => Object.values(store.view.value.products)
@@ -269,6 +271,7 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 	return {
 		on,
 		counting,
+		suggesting,
 		emptyRule,
 		places,
 		products,
@@ -460,6 +463,9 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 		},
 		setCounting(value: boolean) {
 			store.change({ type: 'setting', id: 'stock', fields: { value: value ? 'count' : 'level' } })
+		},
+		setSuggesting(value: boolean) {
+			store.change({ type: 'setting', id: 'names', fields: { value: value ? 'on' : 'off' } })
 		},
 		setEmptyRule(value: EmptyRule) {
 			store.change({ type: 'setting', id: 'empty', fields: { value } })

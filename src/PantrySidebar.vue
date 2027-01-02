@@ -66,6 +66,15 @@
 					</NcButton>
 				</form>
 			</div>
+			<div>
+				<h3>{{ t('mahlzeit', 'New barcodes') }}</h3>
+				<NcCheckboxRadioSwitch type="switch" :modelValue="pantry.suggesting.value" @update:modelValue="pantry.setSuggesting($event === true)">
+					{{ t('mahlzeit', 'Suggest names from Open Food Facts') }}
+				</NcCheckboxRadioSwitch>
+				<p class="hint">
+					{{ t('mahlzeit', 'Your server asks there for the number of a new barcode, in your language. Nothing else is sent.') }}
+				</p>
+			</div>
 		</div>
 	</NcAppSidebar>
 </template>
