@@ -24,7 +24,28 @@
 				maxlength="255"
 				:suggestions="suggestions"
 				@change="save"
-				@choose="reuse($event.key)" />
+				@choose="reuse(history.find(({ key }) => key === $event.key)!.latest)" />
+			<Transition name="ideas">
+				<div v-if="title === '' && link === '' && ideas.length" class="ideas">
+					<div class="ideas__head">
+						<span :id="ideasLabel">{{ t('mahlzeit', 'Not had for a while') }}</span>
+						<NcButton v-if="ideas.length > shownIdeas.length" variant="tertiary" @click="firstIdea += shownIdeas.length">
+							{{ t('mahlzeit', 'More ideas') }}
+						</NcButton>
+					</div>
+					<ul :aria-labelledby="ideasLabel">
+						<li v-for="{ key, latest } in shownIdeas" :key="key">
+							<NcButton
+								class="ideas__button"
+								wide
+								alignment="start"
+								@click="takeIdea(latest, $event)">
+								{{ latest.title }}
+							</NcButton>
+						</li>
+					</ul>
+				</div>
+			</Transition>
 			<div v-if="!original" class="recipe">
 				<SuggestField
 					:modelValue="link"
@@ -119,7 +140,7 @@ import type { Dish } from './types.ts'
 
 import { mdiOpenInNew } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
@@ -128,7 +149,7 @@ import NcTextArea from '@nextcloud/vue/components/NcTextArea'
 import SuggestField from './SuggestField.vue'
 import { createId } from './id.ts'
 import { getCookbookRecipe, hasCookbook, importRecipe, searchCookbook, toWebAddress } from './recipe.ts'
-import { dishHistory, findMatches } from './suggestions.ts'
+import { dishHistory, findIdeas, findMatches, pickIdeas } from './suggestions.ts'
 import { addDays, formatDay, ingredientsToList, lastPosition } from './week.ts'
 
 const props = defineProps<{ store: Store, dish: Dish, today: string }>()
@@ -184,6 +205,13 @@ const dayOptions = computed(() => {
 	const options = Array.from({ length: 14 }, (_, index) => addDays(props.today, index))
 	return options.includes(day.value) ? options : [day.value, ...options]
 })
+// What was known when the sidebar opened, so news from other devices do not move the buttons
+const { today } = props
+const known = isNew.value ? props.store.allDishes.value : {}
+const ideas = computed(() => findIdeas(known, day.value, today))
+const firstIdea = ref(0)
+const shownIdeas = computed(() => pickIdeas(ideas.value, firstIdea.value))
+const ideasLabel = useId()
 const removeText = computed(() => {
 	if (original.value) {
 		return t('mahlzeit', 'Remove leftovers')
@@ -212,8 +240,16 @@ function save() {
 	}
 }
 
-function reuse(key: string) {
-	const { latest } = history.value.find((known) => known.key === key)!
+function takeIdea(dish: Dish, event: MouseEvent) {
+	reuse(dish)
+	// The button goes away. With a keyboard (no clicks counted) continue in the field
+	if (event.detail === 0) {
+		titleField.value?.focus()
+	}
+}
+
+/** @param latest the earlier dish */
+function reuse(latest: Dish) {
 	title.value = latest.title
 	if (url.value === '' || url.value === filled.url) {
 		filled.url = latest.url ?? ''
@@ -360,6 +396,40 @@ onBeforeUnmount(() => {
 	display: grid;
 	gap: 16px;
 	padding: 4px 16px 16px;
+}
+
+.ideas__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 44px;
+	color: var(--color-text-maxcontrast);
+}
+
+.ideas ul {
+	display: grid;
+	gap: 4px;
+}
+
+.ideas li {
+	min-width: 0;
+	list-style: none;
+}
+
+.ideas .ideas__button {
+	min-height: 44px;
+	font-weight: normal;
+}
+
+/* Keeps its place for a moment, so a second tap does not hit what moves up */
+.ideas-leave-active {
+	transition: opacity .4s step-start;
+	pointer-events: none;
+}
+
+.ideas-leave-to {
+	opacity: 0;
 }
 
 /* The form has its own gaps */

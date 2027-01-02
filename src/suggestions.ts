@@ -5,9 +5,14 @@
 
 import type { Dish, Item } from './types.ts'
 
+import { deriveId } from './id.ts'
+import { addDays } from './week.ts'
+
 const HALF_LIFE = 60 * 24 * 60 * 60 * 1000
 const MAX_SUGGESTIONS = 5
 const MAX_FREQUENT = 8
+/** Days before a dish is an idea again */
+const PAUSE = 14
 
 /** Something that was used before. Names are the same without regard to upper and lower case. */
 export interface Known<T> {
@@ -68,6 +73,43 @@ export function dishHistory(dishes: Dish[], except: string): Known<Dish>[] {
 		// Planned twice on one day: the one that was not removed
 		({ day, deleted }) => Date.parse(day) + (deleted ? 0 : 1),
 	)
+}
+
+/**
+ * Dishes the household has not had for a while, for somebody without an idea. The best first, and the same on every device.
+ *
+ * A dish was eaten when its day is over and it is still in the plan: past days are not shown, so a removed
+ * dish was removed before. Whatever is planned from today on, or was eaten less than two weeks before the
+ * chosen day, is no idea. Neither is a dish whose leftovers are planned then.
+ *
+ * @param all all known dishes by id, also removed ones
+ * @param day the day that needs a dish
+ * @param today the current day
+ */
+export function findIdeas(all: Record<string, Dish>, day: string, today: string): Known<Dish>[] {
+	const planned = Object.values(all).filter(({ deleted }) => !deleted)
+	const pause = addDays(day, -PAUSE)
+	const recent = new Set(planned.filter((dish) => dish.day >= today || dish.day > pause)
+		.map(({ title, leftoversOf }) => (all[leftoversOf]?.title ?? title).toLowerCase()))
+	const eaten = planned.filter(({ title, leftoversOf }) => title !== '' && leftoversOf === '')
+	return collect(eaten, ({ title }) => title, (dish) => Date.parse(dish.day))
+		.filter(({ key }) => !recent.has(key))
+		// A draw with one ticket for each time it was eaten. Day and name decide, so a change to one dish does not mix up the others.
+		.map((known) => ({ known, place: -Math.log((parseInt(deriveId(`${day}\n${known.key}`).slice(0, 8), 16) + 1) / 2 ** 32) / known.count }))
+		.sort((a, b) => a.place - b.place)
+		.map(({ known }) => known)
+}
+
+/**
+ * As many as fit, starts again at the end. Always the same number, so the list keeps its height.
+ *
+ * @param ideas best first
+ * @param first number of the first one to show
+ */
+export function pickIdeas<T>(ideas: T[], first: number): T[] {
+	return ideas.length <= MAX_SUGGESTIONS
+		? ideas
+		: Array.from({ length: MAX_SUGGESTIONS }, (_, index) => ideas[(first + index) % ideas.length]!)
 }
 
 /** @param items all known items */

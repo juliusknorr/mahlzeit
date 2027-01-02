@@ -88,6 +88,8 @@ OC.L10N.register("mahlzeit", {
 	"From {dish}, {day}": "Von {dish}, {day}",
 	"Dish": "Gericht",
 	"For example pizza": "Zum Beispiel Pizza",
+	"Not had for a while": "Lange nicht gegessen",
+	"More ideas": "Weitere Ideen",
 	"Day": "Tag",
 	"Ingredients (optional), one per line": "Zutaten (optional), eine pro Zeile",
 	"Add ingredients to list": "Zutaten auf die Liste",
