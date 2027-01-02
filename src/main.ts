@@ -16,6 +16,7 @@ import { openDatabase, protectDatabases } from './db.ts'
 import { createHousehold } from './household.ts'
 import { countEchoes, keepFresh } from './live.ts'
 import { enableOffline } from './offline.ts'
+import { createViews } from './router.ts'
 import { scannerFile } from './scanner.ts'
 import { linkManifest, readShare, setSearch } from './share.ts'
 import { createStore } from './store.ts'
@@ -58,7 +59,10 @@ const household = createHousehold(async (method, path, data) => {
 tabs?.addEventListener('message', () => store.load())
 
 await store.load()
-createApp(App, { store, household, share }).mount('#mahlzeit')
+const router = createViews()
+const app = createApp(App, { store, household, share }).use(router)
+await router.isReady()
+app.mount('#mahlzeit')
 
 /** Members and invitations are not part of the sync */
 function loadHousehold() {

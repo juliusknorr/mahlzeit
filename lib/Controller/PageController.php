@@ -35,6 +35,8 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/')]
+	// The views, see src/router.ts
+	#[FrontpageRoute(verb: 'GET', url: '/{view}', requirements: ['view' => 'week|list|dishes|pantry'], postfix: 'view')]
 	public function index(): TemplateResponse {
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-main');
 		Util::addStyle(Application::APP_ID, Application::APP_ID . '-main');

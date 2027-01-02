@@ -6,6 +6,8 @@
 // Plain script on purpose, it is served as it is. src/offline.ts fills the cache.
 const CACHE = 'mahlzeit-shell'
 const PAGE = new URL(self.registration.scope).pathname
+/** Addresses of the views, see src/router.ts */
+const VIEWS = ['', 'week', 'list', 'dishes', 'pantry'].map((view) => PAGE + view)
 /** A weak signal is worse than none: show the saved page after this time */
 const PATIENCE = 3000
 
@@ -36,7 +38,7 @@ self.addEventListener('fetch', (event) => {
 		return
 	}
 	if (request.mode === 'navigate') {
-		if (url.pathname === PAGE) {
+		if (VIEWS.includes(url.pathname)) {
 			event.respondWith(openPage(request))
 		}
 	} else if (['script', 'style', 'image', 'font'].includes(request.destination) || url.pathname.endsWith('.wasm')) {

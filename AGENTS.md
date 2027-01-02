@@ -26,6 +26,10 @@ Do not claim a suite passes that could not run.
 - Items made from ingredients have an id derived from dish and text (`deriveId` in `src/id.ts`), so adding them twice gives one set. Never change how it is made
 - A new type needs its own list in the answer. `upgradeBase` in `src/db.ts` fetches everything again when the version before has skipped it
 
+## Views
+- Every view has its own address (`src/router.ts`). A new one has to be added to the route in `PageController::index` and to `resources/service-worker.js` too, otherwise a reload fails
+- `/` stays the start address and leads to the view the device has used last. Sidebars have no address
+
 ## Shops
 - One list for all shops, a shop is only an order of the categories (`src/shops.ts`). With fewer than two shops nothing of it shows
 - The shop `first` uses the positions of the categories, so versions without shops keep working. Its own `order` is never read

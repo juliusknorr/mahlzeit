@@ -156,12 +156,14 @@
 
 <script setup lang="ts">
 import type { HouseholdStore } from './household.ts'
+import type { View } from './router.ts'
 import type { Share } from './share.ts'
 import type { Store } from './store.ts'
 import type { Dish } from './types.ts'
 
 import { n, t } from '@nextcloud/l10n'
 import { computed, onUnmounted, ref, watch, watchEffect } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import DishList from './DishList.vue'
@@ -184,17 +186,18 @@ import { usePantry } from './pantry.ts'
 import { setSearch } from './share.ts'
 import { useShops } from './shops.ts'
 import { toRecipe } from './suggestions.ts'
-import { useChoice, useRemembered } from './view.ts'
+import { useRemembered } from './view.ts'
 import { addDays, lastPosition, nextFreeDay, toDay } from './week.ts'
 
 const props = defineProps<{ store: Store, household: HouseholdStore, share?: Share }>()
 
-/** Wide screens always show the list next to the week or the dishes, only the pantry is alone */
-const remembered = useChoice('tab', ['week', 'list', 'dishes', 'pantry'])
+const route = useRoute()
+const router = useRouter()
 const pantry = usePantry(props.store)
+/** Wide screens always show the list next to the week or the dishes, only the pantry is alone */
 const tab = computed({
-	get: () => remembered.value === 'pantry' && !pantry.on.value ? 'list' : remembered.value,
-	set: (value) => (remembered.value = value),
+	get: () => route.params.view === 'pantry' && !pantry.on.value ? 'list' : route.params.view as View,
+	set: (view) => router.push(`/${view}`),
 })
 // It is about what was done there
 watch(tab, pantry.forgetMessage)
@@ -271,7 +274,7 @@ const isShared = computed(() => selected.value !== '' && selected.value === shar
 if (props.share) {
 	create(nextFreeDay(props.store.dishes.value, today.value), props.share)
 	sharedId = selected.value
-	tab.value = 'week'
+	router.replace('/week')
 }
 // The plan can be outdated, or empty on a new device, until the first sync
 watch(() => nextFreeDay(props.store.dishes.value, today.value), (day) => {

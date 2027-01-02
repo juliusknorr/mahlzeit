@@ -58,6 +58,11 @@ describe('service worker', () => {
 		expect(await text(startWorker(saved, () => Promise.reject(new TypeError('Failed to fetch')))(shared, navigate))).toBe('saved page')
 	})
 
+	it.each(['week', 'list', 'dishes', 'pantry'])('opens the address of %s, also without a connection', async (view) => {
+		expect(await text(startWorker(saved, async (url) => new Response(url))(PAGE + view, navigate))).toBe(PAGE + view)
+		expect(await text(startWorker(saved, () => Promise.reject(new TypeError('Failed to fetch')))(PAGE + view, navigate))).toBe('saved page')
+	})
+
 	it('shows the saved page during maintenance', async () => {
 		const open = startWorker(saved, async () => new Response('maintenance', { status: 503 }))
 		expect(await text(open(PAGE, navigate))).toBe('saved page')
