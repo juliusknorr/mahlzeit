@@ -52,7 +52,7 @@ Do not claim a suite passes that could not run.
 
 ## Servings
 - `src/servings.ts` is the only place that calculates with amounts, its rules are the tables at the top. A wrong amount is worse than none: if it is not certain what a number means, the line stays and is shown to be checked. New rules need lines in the table of `tests/js/servings.spec.ts`
-- There is no second set of amounts: the text is what goes on the list. Only the open sidebar remembers the original lines
+- There is no second set of amounts: the text is what goes on the list. `scaling` of a dish has the original lines only to go on from there, and the server forgets it when the ingredients come without it
 - Ingredients and servings are always sent together. The server takes ingredients without servings as "unknown", they come from an older version
 
 ## Rules

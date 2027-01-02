@@ -196,7 +196,7 @@ class SyncServiceTest extends TestCase {
 	public function testSavesAndMovesADish(): void {
 		$first = $this->send($this->anna, self::dish('d', ['day' => '2027-01-01', 'position' => 1, 'title' => ' Lasagne ', 'ingredients' => "500 g Hack\nKäse\n", 'url' => 'https://example.com/lasagne']));
 		$this->assertSame([[
-			'id' => 'd', 'day' => '2027-01-01', 'position' => 1.0, 'title' => 'Lasagne', 'ingredients' => "500 g Hack\nKäse", 'servings' => 0, 'url' => 'https://example.com/lasagne', 'leftoversOf' => '', 'deleted' => false,
+			'id' => 'd', 'day' => '2027-01-01', 'position' => 1.0, 'title' => 'Lasagne', 'ingredients' => "500 g Hack\nKäse", 'servings' => 0, 'scaling' => '', 'url' => 'https://example.com/lasagne', 'leftoversOf' => '', 'deleted' => false,
 		]], $first['dishes']);
 
 		$second = $this->service->sync($this->anna, $first['household'], $first['revision'], [self::dish('d', ['day' => '2028-02-29', 'position' => 1.5])]);
@@ -222,6 +222,17 @@ class SyncServiceTest extends TestCase {
 		$this->assertSame(2, $servings(['ingredients' => '250 g Hack', 'servings' => 2]));
 		// From a version that does not know servings
 		$this->assertSame(0, $servings(['ingredients' => '1 kg Hack']));
+	}
+
+	public function testKeepsTheOriginalLinesOnlyWithTheirIngredients(): void {
+		$scaling = fn (array $fields): string => $this->send($this->anna, self::dish('d', $fields))['dishes'][0]['scaling'];
+		$saved = '[["2 Eier","3 Eier",4]]';
+		$this->assertSame($saved, $scaling(['day' => '2027-01-01', 'title' => 'Lasagne', 'ingredients' => '2 Eier', 'servings' => 2, 'scaling' => $saved]));
+		$this->assertSame($saved, $scaling(['title' => 'Lasagne al forno']));
+		$this->assertSame($saved, $scaling(['scaling' => ['nonsense']]));
+		// From a version that does not know them
+		$this->assertSame('', $scaling(['ingredients' => '5 Eier', 'servings' => 2]));
+		$this->assertSame('', $scaling(['scaling' => str_repeat('x', 12001)]));
 	}
 
 	public function testAccountsDoNotSeeEachOthersDishes(): void {

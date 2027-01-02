@@ -36,6 +36,8 @@ export interface Dish {
 	ingredients: string
 	/** What the ingredients are for, 0 for unknown. Dishes saved by a version before it do not have it. */
 	servings?: number
+	/** The lines before they were scaled, see readScaling. Empty or missing if the text is the original. */
+	scaling?: string
 	/** Recipe page, else empty. Dishes saved by a version before recipes do not have it. */
 	url?: string
 	/** Id of the original dish, else empty */

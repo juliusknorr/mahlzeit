@@ -60,7 +60,8 @@ test('cooks a recipe for four for two, then for three', async ({ page }) => {
 	await openDish(page, 'Bolognese')
 	await expect(servings(page)).toContainText('2 servings')
 	await button(page, 'More servings').click()
-	await expect(ingredients(page)).toHaveValue(/^375 g mince\n3 eggs/)
+	// From the 3 eggs of the recipe, not from the 2 that were saved
+	await expect(ingredients(page)).toHaveValue(/^375 g mince\n2 eggs/)
 	await button(page, 'Add ingredients to list').click()
 
 	// The same items with the new amounts, also the one that was ticked
@@ -68,7 +69,12 @@ test('cooks a recipe for four for two, then for three', async ({ page }) => {
 	await expect(item(page, 'Mince')).toContainText('375 g')
 	await expect(item(page, 'Mince').getByRole('checkbox')).not.toBeChecked()
 	await expect(item(page, 'Eggs')).toHaveCount(1)
-	await expect(item(page, 'Eggs')).toContainText('3')
+	await expect(item(page, 'Eggs')).toContainText('2')
+
+	await page.reload()
+	await openDish(page, 'Bolognese')
+	await button(page, 'More servings').click()
+	await expect(ingredients(page)).toHaveValue(BOLOGNESE.ingredients.join('\n'))
 })
 
 test('goes back to the old text and keeps what was typed in between', async ({ page }) => {
@@ -153,6 +159,9 @@ test('planned again it brings its servings along, also offline', async ({ page, 
 	await expect(servings(page)).toContainText('3 servings')
 	await button(page, 'Fewer servings').click()
 	await expect(ingredients(page)).toHaveValue(/^250 g mince/)
+	await button(page, 'More servings').click()
+	await button(page, 'More servings').click()
+	await expect(ingredients(page)).toHaveValue(BOLOGNESE.ingredients.join('\n'))
 	// Scaled is not typed by hand: another dish does not ask
 	await expect(page.getByRole('button', { name: 'Replace' })).toHaveCount(0)
 	await context.setOffline(false)

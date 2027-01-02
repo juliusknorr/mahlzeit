@@ -22,7 +22,7 @@ use OCP\IL10N;
  *
  * @psalm-type MahlzeitItem = array{id: string, name: string, amount: string, categoryId: string, dishId: string, picture: string, done: bool, createdAt: int, deleted: bool}
  * @psalm-type MahlzeitCategory = array{id: string, name: string, position: float, deleted: bool}
- * @psalm-type MahlzeitDish = array{id: string, day: string, position: float, title: string, ingredients: string, servings: int, url: string, leftoversOf: string, deleted: bool}
+ * @psalm-type MahlzeitDish = array{id: string, day: string, position: float, title: string, ingredients: string, servings: int, scaling: string, url: string, leftoversOf: string, deleted: bool}
  * @psalm-type MahlzeitShop = array{id: string, name: string, order: list<string>, off: list<string>, deleted: bool}
  * @psalm-type MahlzeitSync = array{household: string, revision: int, reset: bool, items: list<MahlzeitItem>, categories: list<MahlzeitCategory>, dishes: list<MahlzeitDish>, shops: list<MahlzeitShop>}
  */
@@ -40,6 +40,9 @@ class SyncService {
 
 	/** Also in src/servings.ts */
 	private const int MAX_SERVINGS = 99;
+
+	/** Also in src/servings.ts */
+	private const int MAX_SCALING = 12000;
 
 	public function __construct(
 		private HouseholdRepository $repository,
@@ -133,6 +136,7 @@ class SyncService {
 				'title' => (string)$dish['title'],
 				'ingredients' => (string)$dish['ingredients'],
 				'servings' => (int)$dish['servings'],
+				'scaling' => (string)$dish['scaling'],
 				'url' => (string)$dish['url'],
 				'leftovers_of' => (string)$dish['leftovers_of'],
 				'revision' => $revision,
@@ -286,11 +290,16 @@ class SyncService {
 			$values['ingredients'] = mb_substr(trim($fields['ingredients']), 0, self::MAX_INGREDIENTS);
 			// A version that does not know servings may have entered another recipe, the old number would be wrong
 			$values['servings'] = 0;
+			$values['scaling'] = '';
 		}
 		// What the ingredients are written for, 0 for unknown
 		$servings = $fields['servings'] ?? null;
 		if (is_int($servings) && $servings >= 0 && $servings <= self::MAX_SERVINGS) {
 			$values['servings'] = $servings;
+		}
+		// Only the devices read it. Cut off it would be broken, without it scaling starts from the amounts in the text.
+		if (is_string($fields['scaling'] ?? null)) {
+			$values['scaling'] = mb_strlen($fields['scaling']) <= self::MAX_SCALING ? $fields['scaling'] : '';
 		}
 		// Becomes a link for everybody in the household
 		$url = $fields['url'] ?? null;
@@ -364,6 +373,7 @@ class SyncService {
 			'title' => (string)$row['title'],
 			'ingredients' => (string)$row['ingredients'],
 			'servings' => (int)$row['servings'],
+			'scaling' => (string)$row['scaling'],
 			'url' => (string)$row['url'],
 			'leftoversOf' => (string)$row['leftovers_of'],
 			'deleted' => $row['deleted_at'] !== null,
