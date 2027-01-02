@@ -10,10 +10,12 @@ declare(strict_types=1);
 namespace OCA\Mahlzeit\Tests;
 
 use OCA\Mahlzeit\Db\HouseholdRepository;
+use OCA\Mahlzeit\Migration\Version001000Date20270102220000;
 use OCA\Mahlzeit\Service\HouseholdService;
 use OCA\Mahlzeit\Service\SyncService;
 use OCP\IDBConnection;
 use OCP\IUserManager;
+use OCP\Migration\IOutput;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -233,6 +235,34 @@ class SyncServiceTest extends TestCase {
 		// From a version that does not know them
 		$this->assertSame('', $scaling(['ingredients' => '5 Eier', 'servings' => 2]));
 		$this->assertSame('', $scaling(['scaling' => str_repeat('x', 12001)]));
+	}
+
+	public function testADishWithoutADayIsInTheCollection(): void {
+		$result = $this->send($this->anna, self::dish('c', ['day' => '', 'title' => 'Lasagne', 'ingredients' => '500 g Hack', 'servings' => 4]));
+		$this->assertSame(['', 'Lasagne', 4], [$result['dishes'][0]['day'], $result['dishes'][0]['title'], $result['dishes'][0]['servings']]);
+		$planned = $this->send($this->anna, self::dish('d', ['day' => '2027-01-01', 'title' => 'Lasagne']), self::dish('d', ['day' => '']));
+		$this->assertSame('2027-01-01', array_column($planned['dishes'], 'day', 'id')['d'], 'a planned one keeps its day');
+		$this->assertCount(2, $this->send($this->anna, self::dish('x', ['title' => 'Without']), self::dish('y', ['day' => '', 'leftoversOf' => 'd']))['dishes']);
+	}
+
+	public function testMigrationStartsTheCollection(): void {
+		$before = $this->send($this->anna,
+			self::dish('1', ['day' => '2026-12-01', 'title' => 'lasagne', 'ingredients' => 'old']),
+			self::dish('2', ['day' => '2026-12-20', 'title' => 'Lasagne', 'ingredients' => 'new', 'servings' => 4, 'url' => 'https://example.com/']),
+			self::dish('3', ['day' => '2026-12-20', 'title' => 'LASAGNE', 'ingredients' => 'removed', 'deleted' => true]),
+			self::dish('4', ['day' => '2026-12-21', 'leftoversOf' => '2']),
+			self::dish('5', ['day' => '2026-12-22', 'title' => 'Käsespätzle', 'deleted' => true]),
+		);
+		$this->send($this->ben);
+		$migration = Server::get(Version001000Date20270102220000::class);
+		foreach ([1, 2] as $_) {
+			$migration->postSchemaChange($this->createMock(IOutput::class), static fn () => null, []);
+			// Devices that know everything so far have to hear about it
+			$new = $this->service->sync($this->anna, $before['household'], $before['revision'], [])['dishes'];
+			$this->assertEqualsCanonicalizing([['', 'Lasagne', 'new', 4, 'https://example.com/'], ['', 'Käsespätzle', '', 0, '']],
+				array_map(static fn (array $dish): array => [$dish['day'], $dish['title'], $dish['ingredients'], $dish['servings'], $dish['url']], $new));
+		}
+		$this->assertSame([], $this->send($this->ben)['dishes']);
 	}
 
 	public function testAccountsDoNotSeeEachOthersDishes(): void {

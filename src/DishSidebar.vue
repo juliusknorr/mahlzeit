@@ -24,7 +24,10 @@
 				maxlength="255"
 				:suggestions="suggestions"
 				@change="save"
-				@choose="reuse(history.find(({ key }) => key === $event.key)!.latest)" />
+				@choose="reuse(collection.find(({ latest }) => latest.id === $event.key)!.latest)" />
+			<p v-if="isTaken" class="hint" role="status">
+				{{ t('mahlzeit', 'There already is a dish with this name.') }}
+			</p>
 			<Transition name="ideas">
 				<div v-if="title === '' && link === '' && ideas.length" class="ideas">
 					<div class="ideas__head">
@@ -90,7 +93,7 @@
 					</NcButton>
 				</div>
 			</NcNoteCard>
-			<div>
+			<div v-if="!collected">
 				<label for="mahlzeit-day">{{ t('mahlzeit', 'Day') }}</label>
 				<select id="mahlzeit-day" :value="day" @change="moveTo(($event.target as HTMLSelectElement).value)">
 					<option v-for="option in dayOptions" :key="option" :value="option">
@@ -161,6 +164,14 @@
 					</p>
 				</div>
 			</div>
+			<div v-if="!offered && (differs || updated)" class="hint" role="status">
+				<NcButton v-if="differs" wide @click="updateCollected">
+					{{ t('mahlzeit', 'Keep these changes for next time') }}
+				</NcButton>
+				<template v-else>
+					{{ t('mahlzeit', 'Kept for next time.') }}
+				</template>
+			</div>
 			<NcButton
 				type="submit"
 				variant="primary"
@@ -168,7 +179,18 @@
 				:disabled="!original && title.trim() === ''">
 				{{ shared ? t('mahlzeit', 'Add to plan') : t('mahlzeit', 'Done') }}
 			</NcButton>
-			<template v-if="!original">
+			<div v-if="collected" class="plan">
+				<label for="mahlzeit-plan">{{ t('mahlzeit', 'Plan for') }}</label>
+				<select id="mahlzeit-plan" v-model="planDay">
+					<option v-for="option in dayOptions" :key="option" :value="option">
+						{{ formatDay(option) }}
+					</option>
+				</select>
+				<NcButton :disabled="title.trim() === ''" @click="accept(); emit('plan', dish.id, planDay)">
+					{{ t('mahlzeit', 'Add to plan') }}
+				</NcButton>
+			</div>
+			<template v-else-if="!original">
 				<NcButton
 					v-if="ingredients.trim() !== ''"
 					wide
@@ -180,11 +202,26 @@
 					{{ t('mahlzeit', 'Plan leftovers') }}
 				</NcButton>
 			</template>
+			<NcNoteCard
+				v-if="removing"
+				class="offer"
+				type="warning"
+				role="alert">
+				{{ t('mahlzeit', 'Remove it for everybody? What is in the plan stays.') }}
+				<div class="offer__buttons">
+					<NcButton variant="error" @click="remove">
+						{{ t('mahlzeit', 'Remove') }}
+					</NcButton>
+					<NcButton @click="removing = false">
+						{{ t('mahlzeit', 'Keep') }}
+					</NcButton>
+				</div>
+			</NcNoteCard>
 			<NcButton
-				v-if="!isNew"
+				v-else-if="!isNew"
 				variant="error"
 				wide
-				@click="remove">
+				@click="collected ? removing = true : remove()">
 				{{ removeText }}
 			</NcButton>
 		</form>
@@ -211,8 +248,8 @@ import { createId } from './id.ts'
 import { getCookbookRecipe, hasCookbook, importRecipe, searchCookbook, toWebAddress } from './recipe.ts'
 import { MAX_SERVINGS, readScaling, readServings, scaleIngredients, writeScaling } from './servings.ts'
 import { isInstalled } from './share.ts'
-import { dishHistory, findIdeas, findMatches, pickIdeas } from './suggestions.ts'
-import { addDays, formatDay, ingredientsToList, lastPosition } from './week.ts'
+import { collectDish, dishCollection, findCollected, findIdeas, findMatches, pickIdeas, toRecipe } from './suggestions.ts'
+import { addDays, formatDay, ingredientsToList, lastPosition, nextFreeDay } from './week.ts'
 
 const props = defineProps<{
 	store: Store
@@ -221,11 +258,14 @@ const props = defineProps<{
 	/** Filled in by another app and not in the plan yet */
 	shared?: boolean
 }>()
-const emit = defineEmits<{ close: [], open: [id: string], listed: [] }>()
+const emit = defineEmits<{ close: [], open: [id: string], listed: [], plan: [id: string, day: string] }>()
 
 /** Also in lib/Service/SyncService.php */
 const MAX_INGREDIENTS = 4000
 
+/** In the collection and not in the plan */
+const collected = props.dish.day === ''
+const planDay = ref(nextFreeDay(props.store.dishes.value, props.today))
 const titleField = ref<InstanceType<typeof SuggestField>>()
 const title = ref(props.dish.title)
 const ingredients = ref(props.dish.ingredients)
@@ -252,8 +292,11 @@ watch(ingredients, (text) => {
 watch(() => props.dish.url ?? '', (value, old) => url.value === old && setUrl(value))
 watch(() => props.dish.day, (value, old) => day.value === old && (day.value = value))
 
-const history = computed(() => dishHistory(Object.values(props.store.allDishes.value), props.dish.id))
-const suggestions = computed(() => findMatches(history.value, title.value).map(({ key, latest }) => ({ key, name: latest.title })))
+const collection = computed(() => dishCollection(Object.values(props.store.allDishes.value)))
+const suggestions = computed(() => collected
+	? []
+	: findMatches(collection.value, title.value).map(({ latest }) => ({ key: latest.id, name: latest.title })))
+const isTaken = computed(() => collected && collection.value.some(({ key, latest }) => latest.id !== props.dish.id && key === title.value.trim().toLowerCase()))
 /** Ingredients of an earlier dish or a recipe, waiting for an answer */
 const offered = ref<Pick<Dish, 'ingredients' | 'servings' | 'scaling'>>()
 /** What came from an earlier dish or a recipe, not typed by hand */
@@ -303,16 +346,37 @@ const isNew = computed(() => !(props.dish.id in props.store.allDishes.value))
 const original = computed<Dish | undefined>(() => props.store.allDishes.value[props.dish.leftoversOf])
 const dayOptions = computed(() => {
 	const options = Array.from({ length: 14 }, (_, index) => addDays(props.today, index))
-	return options.includes(day.value) ? options : [day.value, ...options]
+	return collected || options.includes(day.value) ? options : [day.value, ...options]
 })
 // What was known when the sidebar opened, so news from other devices do not move the buttons
 const { today } = props
 const known = isNew.value ? props.store.allDishes.value : {}
-const ideas = computed(() => findIdeas(known, day.value, today))
+const planned = isNew.value
+const ideas = computed(() => collected
+	? []
+	: findIdeas(known, day.value, today).flatMap(({ key, count }) => {
+			// Only what is still in the collection, and how it is there
+			const latest = findCollected(Object.values(known), key)
+			return latest && !latest.deleted ? [{ key, count, latest }] : []
+		}))
 const firstIdea = ref(0)
 const shownIdeas = computed(() => pickIdeas(ideas.value, firstIdea.value))
 const ideasLabel = useId()
+/** The collection has this dish with something else in it */
+const differs = computed(() => {
+	const entry = collected || original.value ? undefined : findCollected(Object.values(props.store.allDishes.value), title.value)
+	const text = ingredients.value.trim()
+	// What is empty there is filled in without asking, what is empty here is no news
+	return entry !== undefined && !entry.deleted && (
+		(entry.ingredients !== '' && text !== '' && (entry.ingredients !== text || (entry.servings ?? 0) !== servings.value))
+		|| (Boolean(entry.url) && url.value !== '' && entry.url !== url.value))
+})
+const updated = ref(false)
+const removing = ref(false)
 const removeText = computed(() => {
+	if (collected) {
+		return t('mahlzeit', 'Remove from dishes')
+	}
 	if (original.value) {
 		return t('mahlzeit', 'Remove leftovers')
 	}
@@ -352,6 +416,19 @@ function save() {
 	if (Object.keys(fields).length > 0) {
 		props.store.change({ type: 'dish', id, fields })
 	}
+}
+
+/** Changes count for one day only, until somebody says so */
+function updateCollected() {
+	accept()
+	const all = props.store.allDishes.value
+	const { ingredients, servings, scaling, url } = toRecipe(all[props.dish.id]!)
+	props.store.change({
+		type: 'dish',
+		id: findCollected(Object.values(all), title.value)!.id,
+		fields: { ...(ingredients !== '' && { ingredients, servings, scaling }), ...(url !== '' && { url }) },
+	})
+	updated.value = true
 }
 
 function takeIdea(dish: Dish, event: MouseEvent) {
@@ -553,6 +630,12 @@ onBeforeUnmount(() => {
 	document.removeEventListener('visibilitychange', saveIfHidden)
 	if (!removed) {
 		save()
+		const all = props.store.allDishes.value
+		const saved = all[props.dish.id]
+		const changes = saved ? collectDish(all, saved, planned) : []
+		if (changes.length > 0) {
+			props.store.change(...changes)
+		}
 	}
 })
 </script>
@@ -607,6 +690,15 @@ onBeforeUnmount(() => {
 	display: flex;
 	gap: 8px;
 	margin-top: 8px;
+}
+
+.hint {
+	color: var(--color-text-maxcontrast);
+}
+
+.plan {
+	display: grid;
+	gap: 8px;
 }
 
 .servings {

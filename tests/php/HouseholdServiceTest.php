@@ -137,6 +137,15 @@ class HouseholdServiceTest extends TestCase {
 		$this->assertArrayHasKey('Käse', $items);
 	}
 
+	public function testCollectionsAreJoinedWithoutDoubles(): void {
+		$collected = static fn (string $id, string $title, array $fields = []): array => ['type' => 'dish', 'id' => $id, 'fields' => ['day' => '', 'title' => $title] + $fields];
+		$this->send('anna', $collected('a', 'Lasagne', ['ingredients' => 'Anna']), $collected('p', 'Pizza', ['deleted' => true]));
+		$this->send('ben', $collected('b', 'lasagne', ['ingredients' => 'Ben']), $collected('q', 'Pizza'), $collected('s', 'Suppe'));
+		$this->join('anna', 'ben');
+		$dishes = array_filter($this->send('anna')['dishes'], static fn (array $dish): bool => !$dish['deleted']);
+		$this->assertEqualsCanonicalizing(['a' => 'Lasagne', 'q' => 'Pizza', 's' => 'Suppe'], array_column($dishes, 'title', 'id'));
+	}
+
 	public function testWeekPlanComesAlong(): void {
 		$dish = static fn (string $id, array $fields): array => ['type' => 'dish', 'id' => $id, 'fields' => $fields];
 		$before = $this->send('ben',

@@ -8,14 +8,16 @@ import type { Item } from './types.ts'
 import { getLanguage } from '@nextcloud/l10n'
 import { imagePath } from '@nextcloud/router'
 import sheet from './pictures.json' with { type: 'json' }
-import { PICTURE_WORDS } from './pictureWords.ts'
+import { DISH_WORDS, PICTURE_WORDS } from './pictureWords.ts'
 import { findWord, toWordList } from './words.ts'
 
 /** Chosen on purpose: no picture, only the icon of the category */
 export const NO_PICTURE = 'none'
 
 const POSITIONS = new Map(sheet.names.map((name, index) => [name, index]))
-const LIST = toWordList(Object.fromEntries(Object.entries(PICTURE_WORDS).map(([name, words]) => [name, words.replace('|', ',')])))
+const toList = (words: Record<string, string>) => toWordList(Object.fromEntries(Object.entries(words).map(([name, list]) => [name, list.replace('|', ',')])))
+const LIST = toList(PICTURE_WORDS)
+const DISH_LIST = toList(DISH_WORDS)
 
 /** All pictures are in one file, the hash makes browsers fetch a new version */
 export function pictureSheet(): string {
@@ -25,6 +27,11 @@ export function pictureSheet(): string {
 /** @param name item name */
 export function findPicture(name: string): string | undefined {
 	return findWord(name, LIST)
+}
+
+/** @param title title of a dish */
+export function findDishPicture(title: string): string | undefined {
+	return findWord(title, DISH_LIST) ?? findPicture(title)
 }
 
 /**

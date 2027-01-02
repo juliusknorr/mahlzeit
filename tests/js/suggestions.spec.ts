@@ -6,7 +6,7 @@
 import type { Dish, Item } from '../../src/types.ts'
 
 import { describe, expect, it } from 'vitest'
-import { dishHistory, findFrequent, findIdeas, findMatches, itemHistory, openKeys, pickIdeas } from '../../src/suggestions.ts'
+import { collectDish, dishCollection, dishUses, findFrequent, findIdeas, findMatches, itemHistory, openKeys, pickIdeas } from '../../src/suggestions.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2027, 0, 1)
@@ -76,29 +76,63 @@ describe('findFrequent', () => {
 	})
 })
 
-describe('dishHistory', () => {
-	const find = (dishes: Dish[], text: string, except = '') => findMatches(dishHistory(dishes, except), text).map(({ latest }) => [latest.title, latest.ingredients])
+const inCollection = (title: string, fields: Partial<Dish> = {}) => dish(title, '', fields)
 
-	it('has every dish once, in the newest version', () => {
-		expect(find([
-			dish('lasagne', '2026-11-03', { ingredients: 'old' }),
-			dish('Lasagne', '2026-12-20', { ingredients: 'new' }),
-			dish('Lasagne', '2026-12-01', { ingredients: 'older' }),
-			dish('Gemüselasagne', '2026-12-01'),
-		], 'las')).toEqual([['Lasagne', 'new']])
+describe('dishCollection', () => {
+	const find = (dishes: Dish[], text: string) => findMatches(dishCollection(dishes), text).map(({ latest }) => [latest.title, latest.ingredients])
+
+	it('suggests what is in the collection, not what was planned', () => {
+		const dishes = [inCollection('Lasagne', { ingredients: 'for four' }), dish('lasagne', '2026-12-20', { ingredients: 'for two' }), dish('Lachs', '2026-12-20')]
+		expect(find(dishes, 'la')).toEqual([['Lasagne', 'for four']])
+		expect(find([inCollection('Lasagne', { deleted: true }), ...dishes.slice(1)], 'la')).toEqual([])
 	})
 
-	it('knows removed dishes, but prefers one that stayed on the same day', () => {
-		const removed = dish('Pizza', '2026-12-20', { ingredients: 'removed', deleted: true })
-		expect(find([removed], 'pi')).toEqual([['Pizza', 'removed']])
-		expect(find([removed, dish('Pizza', '2026-12-20', { ingredients: 'stayed' })], 'pi')).toEqual([['Pizza', 'stayed']])
+	it('puts often and recently planned first, then by name', () => {
+		const dishes = ['Pilzrisotto', 'Pizza', 'Pide', 'Piroggen'].map((title) => inCollection(title))
+		expect(find([...dishes, dish('Pizza', '2026-12-20'), dish('Piroggen', '2026-12-20'), dish('Piroggen', '2026-12-10')], 'pi').map(([title]) => title))
+			.toEqual(['Piroggen', 'Pizza', 'Pide', 'Pilzrisotto'])
+	})
+})
+
+describe('collectDish', () => {
+	const collect = (planned: Dish, others: Dish[] = [], isNew = true) => collectDish(Object.fromEntries([planned, ...others].map((entry) => [entry.id, entry])), planned, isNew)
+	const lasagne = dish('Lasagne', '2027-01-01', { ingredients: '500 g Hack', servings: 4, url: 'https://example.com/' })
+
+	it('adds a new title, and two devices add the same one', () => {
+		const [change, ...others] = collect(lasagne)
+		expect(others).toEqual([])
+		expect(change).toMatchObject({ type: 'dish', fields: { title: 'Lasagne', day: '', ingredients: '500 g Hack', servings: 4, url: 'https://example.com/' } })
+		expect(collect(dish('lasagne', '2027-01-05'))[0]!.id).toBe(change!.id)
+		// The id belongs to a dish that has another name by now
+		expect(collect(lasagne, [inCollection('Moussaka', { id: change!.id })])[0]!.id).not.toBe(change!.id)
 	})
 
-	it('leaves out leftovers and the dish itself', () => {
-		const pizza = dish('Pizza', '2026-12-20')
-		expect(find([pizza], 'pi', pizza.id)).toEqual([])
-		expect(dishHistory([dish('', '2026-12-21', { leftoversOf: pizza.id })], '')).toEqual([])
+	it('leaves what is there, and fills in what is empty', () => {
+		expect(collect(lasagne, [inCollection('lasagne', { ingredients: '1 kg Hack', url: 'https://example.org/' })])).toEqual([])
+		expect(collect(lasagne, [inCollection('Lasagne', { id: 'c', url: 'https://example.org/' })]))
+			.toEqual([{ type: 'dish', id: 'c', fields: { ingredients: '500 g Hack', servings: 4, scaling: '' } }])
 	})
+
+	it('brings a removed one back only when it is planned again', () => {
+		const removed = inCollection('Lasagne', { id: 'c', deleted: true })
+		expect(collect(lasagne, [removed], false)).toEqual([])
+		expect(collect(lasagne, [removed])).toMatchObject([{ id: 'c', fields: { deleted: false, ingredients: '500 g Hack' } }])
+		expect(collect(lasagne, [removed, inCollection('Lasagne', { ingredients: 'x', url: 'y' })])).toEqual([])
+	})
+
+	it('ignores leftovers, removed dishes and the collection itself', () => {
+		expect(collect(dish('', '2027-01-01', { leftoversOf: 'x' }))).toEqual([])
+		expect(collect({ ...lasagne, deleted: true })).toEqual([])
+		expect(collect(inCollection('Lasagne'))).toEqual([])
+	})
+})
+
+it('dishUses tells when a dish was eaten and when it comes', () => {
+	const dishes = [dish('Pizza', '2026-12-01'), dish('pizza', '2026-12-20'), dish('Pizza', '2027-01-09'), dish('Pizza', '2027-01-01'), dish('Suppe', '2026-11-01'), dish('', '2026-12-02', { leftoversOf: 'x' })]
+	expect([...dishUses(dishes, '2027-01-01')]).toEqual([
+		['pizza', { count: 2, last: '2026-12-20', next: '2027-01-01' }],
+		['suppe', { count: 1, last: '2026-11-01' }],
+	])
 })
 
 describe('findIdeas', () => {

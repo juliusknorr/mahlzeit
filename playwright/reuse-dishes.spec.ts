@@ -6,7 +6,7 @@
 import type { Browser, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { headers, offlineReady, reset, signIn, SYNC } from './helpers.ts'
+import { collected, headers, offlineReady, reset, signIn, SYNC } from './helpers.ts'
 
 const title = (page: Page) => page.getByLabel('Dish', { exact: true })
 const ingredients = (page: Page) => page.getByLabel('Ingredients (optional), one per line')
@@ -20,6 +20,7 @@ async function past(browser: Browser, dishes: { title: string, ingredients: stri
 	const response = await context.request.post(SYNC, { data: { changes: [
 		...rows.map(({ id, fields }) => ({ type: 'dish', id, fields })),
 		...rows.filter(({ deleted }) => deleted).map(({ id }) => ({ type: 'dish', id, fields: { deleted: true } })),
+		...collected(rows.map(({ fields }) => fields)),
 	] } })
 	expect(response.ok()).toBe(true)
 	await context.close()

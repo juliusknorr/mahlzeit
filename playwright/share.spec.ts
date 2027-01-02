@@ -38,7 +38,7 @@ async function answer(page: Page) {
 	return urls
 }
 
-const savedDishes = async (browser: Parameters<typeof api>[0]) => (await api(browser, 'ben', 'POST', 'sync', {})).dishes.filter(({ deleted }: { deleted: boolean }) => !deleted)
+const savedDishes = async (browser: Parameters<typeof api>[0]) => (await api(browser, 'ben', 'POST', 'sync', {})).dishes.filter(({ day, deleted }: { day: string, deleted: boolean }) => day !== '' && !deleted)
 function today(page: Page, count = 0) {
 	return page.evaluate((days) => {
 		const date = new Date()

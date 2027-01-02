@@ -183,3 +183,41 @@ export const PICTURE_WORDS: Record<string, string> = {
 	'teddy-bear': 'spielzeug,kuscheltier|toy,teddy bear',
 	'shopping-bags': 'tüte,tasche,einkaufstasche,gefrierbeutel|bag,shopping bag,freezer bag',
 }
+
+/**
+ * Pictures for dishes, looked up before those above: "Pizza mit Salami" is a pizza and a curry is no spice.
+ * They are not offered for items. Same rules as above.
+ */
+export const DISH_WORDS: Record<string, string> = {
+	lasagna: 'lasagne,cannelloni,moussaka|lasagna,lasagne,cannelloni,moussaka',
+	spaghetti: 'spaghetti,spagetti,bolognese,carbonara,linguine,tagliatelle|spaghetti,bolognese,carbonara,linguine,tagliatelle',
+	pasta: 'pasta,nudeln,penne,gnocchi,spätzle,tortellini,ravioli,maultaschen,nudelauflauf|pasta,penne,gnocchi,tortellini,ravioli,mac and cheese',
+	ramen: 'ramen,pho,nudelsuppe|ramen,pho,noodle soup',
+	noodles: 'bratnudeln,wok,wokgemüse,pad thai|stir-fry,stir fry,fried noodles,pad thai',
+	pizza: 'pizza,flammkuchen|pizza',
+	pie: 'quiche,zwiebelkuchen,tarte|quiche,pie,tart',
+	soup: 'suppe,eintopf,minestrone|soup,minestrone',
+	stew: 'gulasch,ragout,chili,chili con carne,chili sin carne,dal,dhal|stew,goulash,ragout,chili,chilli,dal,dhal',
+	'pot-of-food': 'auflauf,gratin,ratatouille,kartoffelauflauf,überbackenes|casserole,gratin,ratatouille,bake',
+	'shallow-pan-of-food': 'paella,pfanne,gemüsepfanne,reispfanne,bratkartoffeln,shakshuka|paella,shakshuka,skillet,fried potatoes',
+	curry: 'curry|curry',
+	rice: 'risotto,milchreis|risotto,rice pudding',
+	salad: 'salat,bowl,caesar|salad,bowl',
+	pancakes: 'pfannkuchen,pfannekuchen,eierkuchen,kaiserschmarrn,reibekuchen,kartoffelpuffer,puffer|pancake,hash browns',
+	waffle: 'waffel|waffle',
+	cooking: 'spiegelei,spiegeleier,rührei,rühreier,omelett,omelette,strammer max|fried egg,scrambled eggs,omelette,omelet',
+	taco: 'taco,tacos,quesadilla,nachos,enchiladas|taco,quesadilla,nachos,enchiladas',
+	burrito: 'burrito,wrap,wraps,fajitas|burrito,wrap,fajitas',
+	'stuffed-flatbread': 'döner,dürüm,gyros,kebab,pita,souvlaki|doner,gyros,kebab,pita,souvlaki',
+	falafel: 'falafel|falafel',
+	dumpling: 'dumplings,gyoza,wan tan,knödel,klöße,dampfnudeln|dumpling,gyoza,wonton',
+	burger: 'burger,hamburger,cheeseburger|burger,hamburger,cheeseburger',
+	'hot-dog': 'hotdog,hot dog|hot dog',
+	sandwich: 'sandwich,toast,toasts,abendbrot,brotzeit|sandwich,toast',
+	'cut-of-meat': 'schnitzel,steak,braten,sauerbraten,rouladen,kotelett,geschnetzeltes|schnitzel,steak,roast,cutlet',
+	'poultry-leg': 'hähnchen,hähnchenschenkel,brathähnchen,chicken wings,nuggets|roast chicken,chicken wings,nuggets',
+	'meat-on-bone': 'grillen,bbq,spareribs,rippchen|barbecue,bbq,ribs',
+	fries: 'pommes,fish and chips|fries,fish and chips',
+	fondue: 'fondue,raclette|fondue,raclette',
+	sushi: 'sushi|sushi',
+}

@@ -4,7 +4,15 @@
 -->
 <template>
 	<div class="week">
-		<h2>{{ t('mahlzeit', 'Week') }}</h2>
+		<div class="head">
+			<h2>{{ t('mahlzeit', 'Week') }}</h2>
+			<NcButton class="wide" variant="tertiary" @click="emit('dishes')">
+				<template #icon>
+					<NcIconSvgWrapper :path="mdiSilverwareForkKnife" />
+				</template>
+				{{ t('mahlzeit', 'Dishes') }}
+			</NcButton>
+		</div>
 		<div
 			v-for="{ day, dishes } in week"
 			:key="day"
@@ -17,8 +25,11 @@
 			<ul v-drag="{ start, stop }" :data-day="day">
 				<li v-for="dish in dishes" :key="dish.id" :data-id="dish.id">
 					<button type="button" class="dish" @click="emit('open', dish.id)">
-						<small v-if="dish.leftoversOf">{{ t('mahlzeit', 'Leftovers') }}</small>
-						{{ dish.leftoversOf ? store.allDishes.value[dish.leftoversOf]?.title : dish.title }}
+						<DishPicture :title="titleOf(dish)" />
+						<span class="dish__title">
+							<small v-if="dish.leftoversOf">{{ t('mahlzeit', 'Leftovers') }}</small>
+							{{ titleOf(dish) }}
+						</span>
 					</button>
 				</li>
 			</ul>
@@ -43,24 +54,28 @@
 
 <script setup lang="ts">
 import type { Store } from './store.ts'
+import type { Dish } from './types.ts'
 
-import { mdiPlus } from '@mdi/js'
+import { mdiPlus, mdiSilverwareForkKnife } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, shallowRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import DishPicture from './DishPicture.vue'
 import { vDrag } from './drag.ts'
 import { addDays, formatDay, moveDish } from './week.ts'
 
 /** Number of days to show */
 const days = defineModel<number>('days', { required: true })
 const props = defineProps<{ store: Store, today: string }>()
-const emit = defineEmits<{ open: [id: string], create: [day: string] }>()
+const emit = defineEmits<{ open: [id: string], create: [day: string], dishes: [] }>()
 const current = computed(() => Array.from({ length: days.value }, (_, index) => addDays(props.today, index))
 	.map((day) => ({ day, dishes: props.store.dishes.value.filter((dish) => dish.day === day) })))
 /** While dragging the elements belong to Sortable, news from other devices have to wait */
 const held = shallowRef<typeof current.value>()
 const week = computed(() => held.value ?? current.value)
+
+const titleOf = (dish: Dish) => dish.leftoversOf ? props.store.allDishes.value[dish.leftoversOf]?.title ?? '' : dish.title
 
 function start() {
 	held.value = current.value
@@ -79,6 +94,19 @@ function stop(id: string, day: string, index?: number) {
 </script>
 
 <style scoped>
+.head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+/* Narrow screens have it in the tabs */
+@container (max-width: 699.98px) {
+	.head .wide {
+		display: none;
+	}
+}
+
 h2 {
 	margin: 0;
 	font-size: 22px;
@@ -125,7 +153,9 @@ li {
 
 /* Doubled to win over the button style of the server. Not below .day: while dragging it hangs on the body */
 li .dish.dish {
-	display: block;
+	display: flex;
+	align-items: center;
+	gap: 10px;
 	width: 100%;
 	min-height: 44px;
 	margin: 0;
@@ -144,6 +174,14 @@ li .dish.dish {
 	user-select: none;
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
+}
+
+.dish__title {
+	min-width: 0;
+}
+
+.dish > * {
+	cursor: inherit;
 }
 
 .dish:hover {

@@ -22,7 +22,17 @@
 						:store="store"
 						:today="today"
 						@open="selected = $event"
-						@create="create" />
+						@create="create"
+						@dishes="tab = 'dishes'" />
+					<DishList
+						v-if="tab === 'dishes'"
+						class="pane pane--dishes"
+						:store="store"
+						:today="today"
+						@open="selected = $event"
+						@create="create('')"
+						@plan="plan($event)"
+						@week="tab = 'week'" />
 					<ShoppingList
 						class="pane pane--list"
 						:store="store"
@@ -37,6 +47,9 @@
 					<button type="button" :aria-current="tab === 'list' ? 'page' : undefined" @click="tab = 'list'">
 						{{ t('mahlzeit', 'List') }}
 					</button>
+					<button type="button" :aria-current="tab === 'dishes' ? 'page' : undefined" @click="tab = 'dishes'">
+						{{ t('mahlzeit', 'Dishes') }}
+					</button>
 				</nav>
 			</div>
 		</NcAppContent>
@@ -49,6 +62,7 @@
 			:today="today"
 			:shared="isShared"
 			@open="selected = $event"
+			@plan="plan"
 			@listed="selected = ''; tab = 'list'"
 			@close="selected = ''" />
 		<ItemSidebar
@@ -76,6 +90,7 @@ import { n, t } from '@nextcloud/l10n'
 import { computed, onUnmounted, ref, watch, watchEffect } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcContent from '@nextcloud/vue/components/NcContent'
+import DishList from './DishList.vue'
 import DishSidebar from './DishSidebar.vue'
 import InvitationCard from './InvitationCard.vue'
 import ItemSidebar from './ItemSidebar.vue'
@@ -86,13 +101,14 @@ import WeekPlan from './WeekPlan.vue'
 import { createId } from './id.ts'
 import { setSearch } from './share.ts'
 import { useShops } from './shops.ts'
+import { toRecipe } from './suggestions.ts'
 import { useChoice } from './view.ts'
-import { addDays, nextFreeDay, toDay } from './week.ts'
+import { addDays, lastPosition, nextFreeDay, toDay } from './week.ts'
 
 const props = defineProps<{ store: Store, household: HouseholdStore, share?: Share }>()
 
-/** Only matters on narrow screens, wide ones show both */
-const tab = useChoice('tab', ['week', 'list'])
+/** Wide screens always show the list, next to the week or the dishes */
+const tab = useChoice('tab', ['week', 'list', 'dishes'])
 /** The list and the sidebar for the order show the same shop */
 const shops = useShops(props.store)
 /** Number of days to show */
@@ -114,9 +130,15 @@ onUnmounted(() => {
 
 /** Both close by themselves when somebody else removes the dish or item */
 const selectedItem = computed(() => props.store.items.value.find(({ id }) => id === selected.value))
-const selectedDish = computed(() => selected.value in props.store.allDishes.value
-	? props.store.dishes.value.find(({ id }) => id === selected.value)
-	: draft.value?.id === selected.value ? draft.value : undefined)
+const selectedDish = computed(() => {
+	const dish = props.store.allDishes.value[selected.value]
+	if (dish?.day === '') {
+		return dish.deleted ? undefined : dish
+	}
+	return dish
+		? props.store.dishes.value.find(({ id }) => id === selected.value)
+		: draft.value?.id === selected.value ? draft.value : undefined
+})
 watchEffect(() => {
 	if (selectedDish.value && selectedDish.value.day >= addDays(today.value, 7)) {
 		days.value = 14
@@ -140,6 +162,14 @@ const statusText = computed(() => {
 function create(day: string, { title, url }: Share = { title: '', url: '' }) {
 	draft.value = { id: createId(), day, position: 0, title, ingredients: '', servings: 0, url, leftoversOf: '', deleted: false }
 	selected.value = draft.value.id
+}
+
+/** Puts a dish of the collection into the plan and opens it there, to change the day or to take it back */
+function plan(id: string, day = nextFreeDay(props.store.dishes.value, today.value)) {
+	const planned = createId()
+	const position = lastPosition(props.store.dishes.value, day)
+	props.store.change({ type: 'dish', id: planned, fields: { ...toRecipe(props.store.allDishes.value[id]!), day, position } })
+	selected.value = planned
 }
 
 /** Id of the dish another app has shared */
@@ -198,13 +228,15 @@ watch(() => isShared.value && props.store.status.value === 'signedOut', (keep) =
 }
 
 .panes--week .pane--list,
+.panes--dishes .pane--list,
+.panes--dishes .pane--week,
 .panes--list .pane--week {
 	display: none;
 }
 
 .tabs {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: 1fr 1fr 1fr;
 	border-top: 1px solid var(--color-border);
 	padding-bottom: env(safe-area-inset-bottom);
 }
@@ -231,7 +263,8 @@ watch(() => isShared.value && props.store.status.value === 'signedOut', (keep) =
 		gap: 16px;
 	}
 
-	.panes .pane {
+	.panes .pane--list,
+	.panes--list .pane--week {
 		display: block;
 	}
 

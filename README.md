@@ -10,7 +10,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - Several shops, each with its own order of the categories. Every device remembers which shop it is in
 - "2 kg potatoes" is split into item and amount
 - Suggests what was bought before while typing, and has buttons for what is bought often
-- Suggests dishes planned before, with their ingredients
+- Collects the dishes that were planned, to search, change and plan them again. Suggests them with their ingredients while typing
 - Has ideas for a day without a dish: what was not on the plan for two weeks
 - Takes title and ingredients from a recipe link, or from the [Cookbook](https://github.com/nextcloud/cookbook) app if it is installed. The link stays with the dish
 - On Android the installed app is offered under "Share" in the browser: a shared recipe becomes a new dish on the next free day

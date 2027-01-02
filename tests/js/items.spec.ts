@@ -9,8 +9,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { splitAmount } from '../../src/amount.ts'
 import { findCategory } from '../../src/categories.ts'
 import sheet from '../../src/pictures.json' with { type: 'json' }
-import { chosenPictures, findPicture, NO_PICTURE, pictureStyle } from '../../src/pictures.ts'
-import { PICTURE_WORDS } from '../../src/pictureWords.ts'
+import { chosenPictures, findDishPicture, findPicture, NO_PICTURE, pictureStyle } from '../../src/pictures.ts'
+import { DISH_WORDS, PICTURE_WORDS } from '../../src/pictureWords.ts'
 
 // Needs a page of Nextcloud
 vi.mock('@nextcloud/router', () => ({ imagePath: (app: string, file: string) => `/${app}/${file}` }))
@@ -198,18 +198,32 @@ describe('findPicture', () => {
 		expect(findPicture(name)).toBe(picture)
 	})
 
+	it.each([
+		['Lasagne', 'lasagna'],
+		['Pizza mit Salami', 'pizza'],
+		['Spaghetti Bolognese', 'spaghetti'],
+		['Kartoffelsuppe', 'soup'],
+		['Chicken curry', 'curry'],
+		['Curry', 'curry'],
+		['Lachs', 'salmon'],
+		['Griechischer Salat', 'salad'],
+		['Omas Geheimrezept', undefined],
+	])('dish %s', (title, picture) => {
+		expect(findDishPicture(title)).toBe(picture)
+	})
+
 	it('has a place in the file for every picture, in the same order', () => {
-		expect(sheet.names).toEqual(Object.keys(PICTURE_WORDS))
+		expect(sheet.names).toEqual(Object.keys({ ...PICTURE_WORDS, ...DISH_WORDS }))
 		expect(pictureStyle('apple')!.backgroundPosition).toBe('0% 0%')
 		expect(pictureStyle('unknown')).toBeUndefined()
 		expect(pictureStyle(NO_PICTURE)).toBeUndefined()
 	})
 
-	it('has a name in both languages and no word twice', () => {
+	it.each([PICTURE_WORDS, DISH_WORDS])('has a name in both languages and no word twice', (list) => {
 		const all: string[] = []
-		for (const words of Object.values(PICTURE_WORDS)) {
-			const languages = words.split('|').map((list) => list.split(','))
-			expect(languages.map((list) => list[0]!.length > 0)).toEqual([true, true])
+		for (const words of Object.values(list)) {
+			const languages = words.split('|').map((part) => part.split(','))
+			expect(languages.map((part) => part[0]!.length > 0)).toEqual([true, true])
 			all.push(...new Set(languages.flat()))
 		}
 		expect(all.filter((word, index) => all.indexOf(word) !== index)).toEqual([])
