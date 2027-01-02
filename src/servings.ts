@@ -7,6 +7,8 @@ import { MEASURE, NUMBER, RANGE, splitAmount, UNIT } from './amount.ts'
 
 /** Also in lib/Service/SyncService.php */
 export const MAX_SERVINGS = 99
+/** Also in lib/Service/SyncService.php */
+const MAX_SCALING = 12000
 
 /** One line of the ingredients after scaling */
 export interface ScaledLine {
@@ -264,6 +266,35 @@ function scaleLine(line: string, factor: number, habits: Habits): Pick<ScaledLin
 	const second = SECOND.exec(after!)
 	const other = second && !packed && !each?.startsWith('à') && scaleRange(second[2]!, second[3]!, true, factor, habits)
 	return other ? result(scaled, second[1] + other.text + after!.slice(second[1]!.length + second[2]!.length)) : kept
+}
+
+/**
+ * What is saved with a dish, so that scaling can go on from the original lines later and on other devices
+ *
+ * @param lines result of the last scaling
+ * @param text ingredients, lines changed by hand since then are left out
+ * @param servings the text is for now, lines written for this number are their own original
+ */
+export function writeScaling(lines: ScaledLine[], text: string, servings: number): string {
+	const shown = text.split('\n')
+	const scaled = lines.filter((line) => line.from !== servings && shown.includes(line.text))
+	const saved = scaled.length > 0 ? JSON.stringify(scaled.map(({ text, original, from }) => [text, original, from])) : ''
+	return saved.length <= MAX_SCALING ? saved : ''
+}
+
+/**
+ * @param saved from writeScaling, maybe of another version
+ */
+export function readScaling(saved = ''): ScaledLine[] {
+	try {
+		const lines: unknown = JSON.parse(saved)
+		return (Array.isArray(lines) ? lines : [])
+			.filter((line) => Array.isArray(line) && typeof line[0] === 'string' && typeof line[1] === 'string'
+				&& Number.isInteger(line[2]) && line[2] > 0 && line[2] <= MAX_SERVINGS)
+			.map(([text, original, from]) => ({ text, original, from }))
+	} catch {
+		return []
+	}
 }
 
 /** How the text writes numbers */

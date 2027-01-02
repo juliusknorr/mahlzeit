@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { splitAmount } from '../../src/amount.ts'
-import { readServings, scaleIngredients } from '../../src/servings.ts'
+import { readScaling, readServings, scaleIngredients, writeScaling } from '../../src/servings.ts'
 
 const scale = (line: string, from: number, to: number, language = 'de') => scaleIngredients(line, from, to, [], language)[0]!
 
@@ -202,6 +202,36 @@ describe('several steps', () => {
 		expect(join(scaleIngredients(join(half), 2, 4, half, 'de'))).toBe('3 Eier\n4 Eier')
 		// Nobody knows which one was removed
 		expect(join(scaleIngredients('2 Eier', 2, 4, half, 'de'))).toBe('4 Eier')
+	})
+})
+
+describe('saved originals', () => {
+	const text = '500 g Mehl\n3 Eier'
+	const join = (lines: { text: string }[]) => lines.map((line) => line.text).join('\n')
+
+	it('lead back to the old text later', () => {
+		const half = scaleIngredients(text, 4, 2, [], 'de')
+		const saved = writeScaling(half, join(half), 2)
+		expect(join(half)).toBe('250 g Mehl\n2 Eier')
+		expect(join(scaleIngredients(join(half), 2, 4, [], 'de'))).toBe('500 g Mehl\n4 Eier')
+		expect(join(scaleIngredients(join(half), 2, 4, readScaling(saved), 'de'))).toBe(text)
+	})
+
+	it('do not count for lines changed by hand', () => {
+		const half = scaleIngredients(text, 4, 2, [], 'de')
+		const saved = writeScaling(half, '250 g Mehl\n1 Ei', 2)
+		expect(readScaling(saved)).toEqual([{ text: '250 g Mehl', original: '500 g Mehl', from: 4 }])
+	})
+
+	it('are empty if the text is the original, or too long', () => {
+		expect(writeScaling(scaleIngredients(text, 4, 4, [], 'de'), text, 4)).toBe('')
+		const long = 'x'.repeat(4000)
+		const line = { text: long, original: '"'.repeat(4000), from: 4 }
+		expect(writeScaling([line], long, 2)).toBe('')
+	})
+
+	it.each([undefined, '', '{', 'null', '{"a":1}', '[1,null]', '[["a","b",0]]', '[["a","b","4"]]', '[["a",1,4]]'])('ignore %s', (saved) => {
+		expect(readScaling(saved)).toEqual([])
 	})
 })
 

@@ -209,7 +209,7 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import SuggestField from './SuggestField.vue'
 import { createId } from './id.ts'
 import { getCookbookRecipe, hasCookbook, importRecipe, searchCookbook, toWebAddress } from './recipe.ts'
-import { MAX_SERVINGS, readServings, scaleIngredients } from './servings.ts'
+import { MAX_SERVINGS, readScaling, readServings, scaleIngredients, writeScaling } from './servings.ts'
 import { isInstalled } from './share.ts'
 import { dishHistory, findIdeas, findMatches, pickIdeas } from './suggestions.ts'
 import { addDays, formatDay, ingredientsToList, lastPosition } from './week.ts'
@@ -232,7 +232,7 @@ const ingredients = ref(props.dish.ingredients)
 /** What the ingredients are for, 0 for unknown */
 const servings = ref(props.dish.servings ?? 0)
 /** The last scaling, knows the original of every line */
-const scaled = ref<ScaledLine[]>([])
+const scaled = ref<ScaledLine[]>(readScaling(props.dish.scaling))
 const url = ref(props.dish.url ?? '')
 const day = ref(props.dish.day)
 // Dragged, or changed on another device: show it, but keep what is being typed here
@@ -241,7 +241,7 @@ watch(() => props.dish.title, (value, old) => title.value === old && (title.valu
 watch(() => [props.dish.ingredients, props.dish.servings ?? 0] as const, ([text, count], [oldText, oldCount]) => {
 	// Also runs when something else of the dish has changed, which must not forget the originals
 	if ((text !== oldText || count !== oldCount) && ingredients.value === oldText && servings.value === oldCount) {
-		setIngredients(text, count)
+		setIngredients(text, count, props.dish.scaling)
 	}
 })
 watch(ingredients, (text) => {
@@ -255,7 +255,7 @@ watch(() => props.dish.day, (value, old) => day.value === old && (day.value = va
 const history = computed(() => dishHistory(Object.values(props.store.allDishes.value), props.dish.id))
 const suggestions = computed(() => findMatches(history.value, title.value).map(({ key, latest }) => ({ key, name: latest.title })))
 /** Ingredients of an earlier dish or a recipe, waiting for an answer */
-const offered = ref<Pick<Dish, 'ingredients' | 'servings'>>()
+const offered = ref<Pick<Dish, 'ingredients' | 'servings' | 'scaling'>>()
 /** What came from an earlier dish or a recipe, not typed by hand */
 const filled = { title: props.shared ? props.dish.title : '', ingredients: '', url: '' }
 
@@ -337,15 +337,16 @@ function save() {
 	if (!accepted || original.value || next.title === '') {
 		return
 	}
+	const scaling = writeScaling(scaled.value, next.ingredients, next.servings)
 	if (isNew.value) {
-		props.store.change({ type: 'dish', id, fields: { ...next, day: day.value, position: lastPosition(props.store.dishes.value, day.value) } })
+		props.store.change({ type: 'dish', id, fields: { ...next, scaling, day: day.value, position: lastPosition(props.store.dishes.value, day.value) } })
 		return
 	}
 	const text = next.ingredients !== saved.ingredients || next.servings !== (saved.servings ?? 0)
 	const fields = {
 		...(next.title !== saved.title && { title: next.title }),
-		// Always together: the number says what the amounts are for
-		...(text && { ingredients: next.ingredients, servings: next.servings }),
+		// Always together: the number says what the amounts are for, and the server forgets the originals with the text
+		...(text && { ingredients: next.ingredients, servings: next.servings, scaling }),
 		...(next.url !== (saved.url ?? '') && { url: next.url }),
 	}
 	if (Object.keys(fields).length > 0) {
@@ -368,35 +369,36 @@ function reuse(latest: Dish) {
 		filled.url = latest.url ?? ''
 		setUrl(filled.url)
 	}
-	offerIngredients(latest.ingredients, latest.servings ?? 0)
+	offerIngredients(latest.ingredients, latest.servings ?? 0, latest.scaling)
 	save()
 }
 
 /** Fills in the ingredients, or asks first if there are some typed by hand */
-function offerIngredients(value: string, count: number) {
+function offerIngredients(value: string, count: number, scaling?: string) {
 	offered.value = undefined
 	if (ingredients.value.trim() === '' || ingredients.value === filled.ingredients) {
 		filled.ingredients = value
-		setIngredients(value, count)
+		setIngredients(value, count, scaling)
 	} else if (value !== ingredients.value.trim()) {
-		offered.value = { ingredients: value, servings: count }
+		offered.value = { ingredients: value, servings: count, scaling }
 	} else if (servings.value === 0) {
 		servings.value = count
+		scaled.value = readScaling(scaling)
 	}
 }
 
 function replaceIngredients() {
-	const { ingredients: text, servings: count = 0 } = offered.value!
+	const { ingredients: text, servings: count = 0, scaling } = offered.value!
 	filled.ingredients = text
-	setIngredients(text, count)
+	setIngredients(text, count, scaling)
 	offered.value = undefined
 	save()
 }
 
-function setIngredients(text: string, count: number) {
+function setIngredients(text: string, count: number, scaling?: string) {
 	ingredients.value = text
 	servings.value = text.trim() === '' ? 0 : count
-	scaled.value = []
+	scaled.value = readScaling(scaling)
 }
 
 function scale(count: number) {
