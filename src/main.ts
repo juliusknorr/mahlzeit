@@ -16,8 +16,16 @@ import { openDatabase, protectDatabases } from './db.ts'
 import { createHousehold } from './household.ts'
 import { countEchoes, keepFresh } from './live.ts'
 import { enableOffline } from './offline.ts'
+import { linkManifest, readShare, setSearch } from './share.ts'
 import { createStore } from './store.ts'
 
+const { search } = location
+const share = readShare(search)
+if (search !== '') {
+	setSearch('')
+}
+// Before the page has loaded, that is when browsers read it
+linkManifest()
 protectDatabases()
 performance.setResourceTimingBufferSize(1000)
 
@@ -49,7 +57,7 @@ const household = createHousehold(async (method, path, data) => {
 tabs?.addEventListener('message', () => store.load())
 
 await store.load()
-createApp(App, { store, household }).mount('#mahlzeit')
+createApp(App, { store, household, share }).mount('#mahlzeit')
 
 /** Members and invitations are not part of the sync */
 function loadHousehold() {

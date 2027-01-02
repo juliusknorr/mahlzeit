@@ -52,6 +52,12 @@ describe('service worker', () => {
 		expect(await text(open('https://cloud.example/core.js?v=1', { destination: 'script' }))).toBe('saved script')
 	})
 
+	it('opens with a shared link, also without a connection', async () => {
+		const shared = `${PAGE}?title=Soup&text=https%3A%2F%2Fexample.com%2Fsoup`
+		expect(await text(startWorker(saved, async (url) => new Response(url))(shared, navigate))).toBe(shared)
+		expect(await text(startWorker(saved, () => Promise.reject(new TypeError('Failed to fetch')))(shared, navigate))).toBe('saved page')
+	})
+
 	it('shows the saved page during maintenance', async () => {
 		const open = startWorker(saved, async () => new Response('maintenance', { status: 503 }))
 		expect(await text(open(PAGE, navigate))).toBe('saved page')

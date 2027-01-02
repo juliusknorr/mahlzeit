@@ -47,6 +47,17 @@ export function formatDay(day: string, options: Intl.DateTimeFormatOptions = { w
 }
 
 /**
+ * The first of the 14 days that can be planned without a dish, today if all have one
+ *
+ * @param dishes all dishes
+ * @param today first day
+ */
+export function nextFreeDay(dishes: Dish[], today: string): string {
+	return Array.from({ length: 14 }, (_, index) => addDays(today, index))
+		.find((day) => !dishes.some((dish) => dish.day === day)) ?? today
+}
+
+/**
  * Position behind all dishes of a day
  *
  * @param dishes all dishes

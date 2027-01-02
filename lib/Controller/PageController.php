@@ -10,15 +10,19 @@ declare(strict_types=1);
 namespace OCA\Mahlzeit\Controller;
 
 use OCA\Mahlzeit\AppInfo\Application;
+use OCA\Theming\Controller\ThemingController;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\OpenAPI;
+use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\DataDisplayResponse;
+use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IRequest;
+use OCP\Server;
 use OCP\Util;
 
 #[OpenAPI(scope: OpenAPI::SCOPE_IGNORE)]
@@ -37,6 +41,27 @@ class PageController extends Controller {
 		$policy = new ContentSecurityPolicy();
 		$policy->addAllowedWorkerSrcDomain("'self'");
 		$response->setContentSecurityPolicy($policy);
+		return $response;
+	}
+
+	/**
+	 * What the theming app says about this app, plus sharing. Taken from there and not copied, because phones
+	 * see another app when the start address changes. src/share.ts links it and reads the parameters.
+	 */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/manifest')]
+	public function manifest(): JSONResponse {
+		$response = Server::get(ThemingController::class)->getManifest(Application::APP_ID);
+		$manifest = $response->getData();
+		if (isset($manifest['start_url'])) {
+			$response->setData([...$manifest, 'share_target' => [
+				'action' => $manifest['start_url'],
+				'method' => 'GET',
+				'enctype' => 'application/x-www-form-urlencoded',
+				'params' => ['title' => 'title', 'text' => 'text', 'url' => 'url'],
+			]]);
+		}
 		return $response;
 	}
 

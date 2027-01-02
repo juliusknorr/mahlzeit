@@ -7,7 +7,7 @@ import type { Dish, Item } from '../../src/types.ts'
 
 import { describe, expect, it } from 'vitest'
 import { deriveId } from '../../src/id.ts'
-import { addDays, ingredientsToList, lastPosition, moveDish, toDay } from '../../src/week.ts'
+import { addDays, ingredientsToList, lastPosition, moveDish, nextFreeDay, toDay } from '../../src/week.ts'
 
 const dish = (id: string, position: number, day = '2027-01-01'): Dish => ({ id, day, position, title: id, ingredients: '', leftoversOf: '', deleted: false })
 
@@ -26,6 +26,22 @@ describe('days', () => {
 		['2027-10-30', 2, '2027-11-01'],
 	])('%s plus %i', (day, count, expected) => {
 		expect(addDays(day, count)).toBe(expected)
+	})
+})
+
+describe('nextFreeDay', () => {
+	const days = (count: number, start = '2026-12-30') => Array.from({ length: count }, (_, index) => dish(`d${index}`, 1, addDays(start, index)))
+
+	it.each([
+		['nothing planned', [], '2026-12-30'],
+		['only another day', [dish('a', 1, '2026-12-31')], '2026-12-30'],
+		['the past does not count', days(1, '2026-12-29'), '2026-12-30'],
+		['into the next year', days(3), '2027-01-02'],
+		['a gap', [...days(1), ...days(3, '2027-01-01')], '2026-12-31'],
+		['the last day', days(13), '2027-01-12'],
+		['everything full', days(14), '2026-12-30'],
+	])('%s', (_, dishes, expected) => {
+		expect(nextFreeDay(dishes, '2026-12-30')).toBe(expected)
 	})
 })
 
