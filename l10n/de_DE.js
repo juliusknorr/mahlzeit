@@ -1,6 +1,6 @@
 OC.L10N.register("mahlzeit", {
 	"Shopping list": "Einkaufsliste",
-	"Change store order": "Reihenfolge ändern",
+	"Shops and categories": "Läden und Kategorien",
 	"Add an item": "Artikel hinzufügen",
 	"For example 2 kg potatoes": "Zum Beispiel 2 kg Kartoffeln",
 	"Add": "Hinzufügen",
@@ -42,7 +42,6 @@ OC.L10N.register("mahlzeit", {
 	"Replace": "Ersetzen",
 	"Keep": "Behalten",
 	"Remove item": "Artikel entfernen",
-	"Store order": "Reihenfolge im Laden",
 	"Put the categories in the order you walk past them.": "Kategorien in die Reihenfolge bringen, in der sie im Laden kommen.",
 	"Name of category {position}": "Name der Kategorie {position}",
 	"Move {name} up": "{name} nach oben",

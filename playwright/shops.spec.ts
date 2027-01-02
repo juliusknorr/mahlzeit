@@ -26,9 +26,9 @@ test.beforeEach(({ browser }) => resetOrder(browser))
 test.afterAll(({ browser }) => resetOrder(browser))
 
 async function openOrder(page: Page) {
-	await page.getByRole('button', { name: 'Change store order' }).click()
+	await page.getByRole('button', { name: 'Shops and categories' }).click()
 	// The sidebar moves the focus to its title when it opens
-	await expect(page.getByRole('heading', { name: 'Store order' })).toBeFocused()
+	await expect(page.getByRole('heading', { name: 'Shops and categories' })).toBeFocused()
 }
 
 async function addShop(page: Page, name: string) {
@@ -127,7 +127,7 @@ test('every device is in its own shop, until it is removed', async ({ browser })
 	await expect(headings(laptop)).toHaveText(['Fruit and vegetables', 'Dairy and eggs', 'Household and care'])
 
 	// Renamed and removed on the other device
-	await laptop.getByRole('button', { name: 'Change store order' }).click()
+	await laptop.getByRole('button', { name: 'Shops and categories' }).click()
 	await sidebar(laptop).getByLabel('Shop', { exact: true }).selectOption('Drugstore')
 	await laptop.getByLabel('Name of the shop').fill('Chemist')
 	await laptop.getByLabel('Name of the shop').press('Enter')

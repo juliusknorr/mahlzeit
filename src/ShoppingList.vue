@@ -18,8 +18,8 @@
 				</NcButton>
 				<NcButton
 					variant="tertiary"
-					:aria-label="t('mahlzeit', 'Change store order')"
-					:title="t('mahlzeit', 'Change store order')"
+					:aria-label="t('mahlzeit', 'Shops and categories')"
+					:title="t('mahlzeit', 'Shops and categories')"
 					@click="emit('open', 'order')">
 					<template #icon>
 						<NcIconSvgWrapper :path="mdiSort" />

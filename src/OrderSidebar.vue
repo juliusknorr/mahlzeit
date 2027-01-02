@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<NcAppSidebar :name="t('mahlzeit', 'Store order')" @close="emit('close')">
+	<NcAppSidebar :name="t('mahlzeit', 'Shops and categories')" @close="emit('close')">
 		<div class="order">
 			<template v-if="shops.current.value">
 				<ShopSelect ref="shopSelect" :shops="shops" />
