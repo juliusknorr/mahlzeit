@@ -21,11 +21,11 @@ export interface Database {
 
 /** A state without anything in it, before the first sync */
 export function emptyBase(): Base {
-	return { household: null, revision: 0, items: {}, categories: {}, dishes: {}, shops: {} }
+	return { household: null, revision: 0, items: {}, categories: {}, dishes: {}, shops: {}, places: {}, products: {}, barcodes: {}, stock: {}, settings: {} }
 }
 
 /**
- * A version that does not know dishes or shops stored none, although it has seen their revisions. Everything
+ * A version that does not know dishes, shops or the pantry stored none, although it has seen their revisions. Everything
  * is fetched again then, and until that has worked the list stays as it is.
  *
  * @param stored what is on the device

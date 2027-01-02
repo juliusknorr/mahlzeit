@@ -19,6 +19,7 @@ use OCP\AppFramework\Http\Attribute\OpenAPI;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\DataDisplayResponse;
+use OCP\AppFramework\Http\FeaturePolicy;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IRequest;
@@ -40,7 +41,12 @@ class PageController extends Controller {
 		$response = new TemplateResponse(Application::APP_ID, 'index');
 		$policy = new ContentSecurityPolicy();
 		$policy->addAllowedWorkerSrcDomain("'self'");
+		// The barcode scanner (src/scanner.ts)
+		$policy->allowEvalWasm();
 		$response->setContentSecurityPolicy($policy);
+		$camera = new FeaturePolicy();
+		$camera->addAllowedCameraDomain("'self'");
+		$response->setFeaturePolicy($camera);
 		return $response;
 	}
 

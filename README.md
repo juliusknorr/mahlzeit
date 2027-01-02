@@ -15,6 +15,8 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - Takes title and ingredients from a recipe link, or from the [Cookbook](https://github.com/nextcloud/cookbook) app if it is installed. The link stays with the dish
 - On Android the installed app is offered under "Share" in the browser: a shared recipe becomes a new dish on the next free day
 - Adjusts the ingredients to the number of servings and shows what was rounded or could not be adjusted
+- Pantry, if you switch it on under "Household": what is at home and where, in packs or only as in stock, low and empty. What runs out goes on the list
+- Scans barcodes with the camera: shopping goes to its place and off the list, empty packs are counted down. A new barcode is named once
 - The category is guessed (English and German) and remembered when you change it
 - Works without a connection: changes are kept on the device and sent later
 - Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same week plan and list
@@ -32,10 +34,12 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - iPhones do not offer web apps for sharing, paste the link into a new dish there
 - iPhones send offline changes when the app is opened again, not in the background
 - Signing out of Nextcloud removes everything from the device, also changes that are not sent yet
-- Each account is in one household. Open items and the week plan come along when somebody who was alone accepts an invitation
+- Each account is in one household. Open items, the week plan and the pantry come along when somebody who was alone accepts an invitation
 - Recipe links work with pages that carry recipe data for search engines, most do. Some sites refuse requests from servers, the link is kept then
+- The scanner needs https and a camera. Without one, type the number below the bars
+- Two phones without a connection that change the stock of the same product: the last one wins
 - The account search follows the sharing settings of the server
 
 ## Development
 
-See [AGENTS.md](AGENTS.md). Pictures: [credits](img/CREDITS.md). Licence: AGPL-3.0-or-later.
+See [AGENTS.md](AGENTS.md). Pictures: [credits](img/CREDITS.md). Scanner: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT) with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) (Apache-2.0). Licence: AGPL-3.0-or-later.

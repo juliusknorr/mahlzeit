@@ -10,12 +10,13 @@ import type { SyncResponse } from './types.ts'
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
-import { createApp } from 'vue'
+import { createApp, watch } from 'vue'
 import App from './App.vue'
 import { openDatabase, protectDatabases } from './db.ts'
 import { createHousehold } from './household.ts'
 import { countEchoes, keepFresh } from './live.ts'
 import { enableOffline } from './offline.ts'
+import { scannerFile } from './scanner.ts'
 import { linkManifest, readShare, setSearch } from './share.ts'
 import { createStore } from './store.ts'
 
@@ -70,8 +71,12 @@ loadHousehold()
 window.addEventListener('online', loadHousehold)
 document.addEventListener('visibilitychange', loadHousehold)
 
+/** Only who has a pantry needs the scanner, it takes 1 MB */
+const hasPantry = () => store.view.value.settings.pantry?.value === 'on'
+const saveOffline = () => enableOffline(hasPantry() ? [scannerFile()] : [])
 if (document.readyState === 'complete') {
-	enableOffline()
+	saveOffline()
 } else {
-	window.addEventListener('load', enableOffline)
+	window.addEventListener('load', saveOffline)
 }
+watch(hasPantry, saveOffline)

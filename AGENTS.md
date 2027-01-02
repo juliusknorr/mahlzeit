@@ -4,7 +4,7 @@ Nextcloud 35 app. PHP 8.3, Vue 3 with TypeScript, `@nextcloud/vue`.
 
 ## Commands
 - Setup: `npm ci`, `composer install`
-- Build: `npm run build` (writes `js/` and `css/`, never edit or commit them)
+- Build: `npm run build` (writes `js/`, `css/` and `dist/`, never edit or commit them)
 - Check: `npm run lint`, `npm run typecheck`, `npm test`, `composer cs:check`, `composer psalm`, `make manifest`
 - PHP tests need a Nextcloud with the app installed: as `www-data` in `<server>/apps/mahlzeit` run `php vendor/bin/phpunit -c tests/phpunit.xml`. `NEXTCLOUD_ROOT` if the app is mounted from elsewhere
 - Browser tests: `NEXTCLOUD_URL=... npm run e2e`, accounts `anna` (German) and `ben` with `Test-Pass-123`. `PRETTY_URLS=1` if the server has no `/index.php/` in its links. `.github/workflows/checks.yml` shows the whole setup
@@ -30,6 +30,16 @@ Do not claim a suite passes that could not run.
 - One list for all shops, a shop is only an order of the categories (`src/shops.ts`). With fewer than two shops nothing of it shows
 - The shop `first` uses the positions of the categories, so versions without shops keep working. Its own `order` is never read
 - `order` and `off` of a shop are saved as a whole, the last one wins. Merging the moves of two people would give an order nobody wanted
+
+## Pantry
+- `src/pantry.ts` holds the rules, the server only stores. Hidden until the setting `pantry` is `on`, switching it off keeps everything
+- Types: `place`, `product`, `barcode` (the id is the number, 12 digits get a leading zero), `stock` (one product in one place) and `setting` (the id is its name)
+- The id of a stock is derived from product and place, so two devices mean the same row. After two households became one it can be another, so look it up by product and place
+- A stock has packs and a level, both are saved with every change. That way a household can switch between them
+- `SyncService::copyPantry` is the only place that adds packs up, it runs once in the transaction of joining
+- Two phones that name the same new product without a connection make two of it. Ids derived from the name would be worse, after renaming they mix up the stock of two products
+- Pantry changes still waiting on a second phone are lost when its account joins a household, like those to categories and shops: their ids may belong to something else there
+- `src/scanner.ts` is the same for all browsers, iPhones have none of their own. It needs the camera and wasm allowed in `PageController::index`, and its file in the offline cache (`src/offline.ts`, `resources/service-worker.js`)
 
 ## Week plan
 - `src/drag.ts` lets Sortable move the elements, then puts them back before the data changes. Vue must not render the week in between (`held` in `WeekPlan.vue`)

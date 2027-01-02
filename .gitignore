@@ -6,3 +6,4 @@
 /test-results/
 /vendor/
 .php-cs-fixer.cache
+/dist/

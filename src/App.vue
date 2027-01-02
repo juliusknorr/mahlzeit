@@ -37,18 +37,49 @@
 						class="pane pane--list"
 						:store="store"
 						:shops="shops"
+						:pantry="pantry"
 						:shared="household.state.value.members.length > 1"
 						@open="selected = $event" />
+					<PantryView
+						v-if="tab === 'pantry'"
+						class="pane pane--pantry"
+						:store="store"
+						:pantry="pantry"
+						@open="selected = $event" />
 				</div>
-				<nav class="tabs" :aria-label="t('mahlzeit', 'Views')">
-					<button type="button" :aria-current="tab === 'week' ? 'page' : undefined" @click="tab = 'week'">
+				<PantryMessage v-if="selected === ''" class="message" :pantry="pantry" />
+				<nav class="tabs" :class="{ 'tabs--pantry': pantry.on.value }" :aria-label="t('mahlzeit', 'Views')">
+					<!-- Wide screens show these two next to each other -->
+					<button
+						type="button"
+						class="tabs__both"
+						:aria-current="tab === 'week' || tab === 'list' ? 'page' : undefined"
+						@click="tab = 'list'">
+						{{ t('mahlzeit', 'Week and list') }}
+					</button>
+					<button
+						type="button"
+						class="tabs__one"
+						:aria-current="tab === 'week' ? 'page' : undefined"
+						@click="tab = 'week'">
 						{{ t('mahlzeit', 'Week') }}
 					</button>
-					<button type="button" :aria-current="tab === 'list' ? 'page' : undefined" @click="tab = 'list'">
+					<button
+						type="button"
+						class="tabs__one"
+						:aria-current="tab === 'list' ? 'page' : undefined"
+						@click="tab = 'list'">
 						{{ t('mahlzeit', 'List') }}
 					</button>
 					<button type="button" :aria-current="tab === 'dishes' ? 'page' : undefined" @click="tab = 'dishes'">
 						{{ t('mahlzeit', 'Dishes') }}
+					</button>
+					<button
+						v-if="pantry.on.value"
+						type="button"
+						:aria-current="tab === 'pantry' ? 'page' : undefined"
+						@click="tab = 'pantry'">
+						{{ t('mahlzeit', 'Pantry') }}
 					</button>
 				</nav>
 			</div>
@@ -71,7 +102,36 @@
 			:store="store"
 			:item="selectedItem"
 			@close="selected = ''" />
-		<ShareSidebar v-else-if="selected === 'share'" :household="household" @close="selected = ''" />
+		<ShareSidebar
+			v-else-if="selected === 'share'"
+			:household="household"
+			:pantry="pantry"
+			@close="selected = ''" />
+		<ProductSidebar
+			v-else-if="selectedProduct"
+			:key="selectedProduct.id"
+			:store="store"
+			:pantry="pantry"
+			:product="selectedProduct"
+			@close="selected = ''" />
+		<PantrySidebar
+			v-else-if="selected === 'pantry'"
+			:store="store"
+			:pantry="pantry"
+			@close="selected = ''" />
+		<UnpackSidebar
+			v-else-if="selected === 'unpack'"
+			:store="store"
+			:pantry="pantry"
+			@scan="selected = 'scan-buy'"
+			@close="selected = ''" />
+		<ScanSidebar
+			v-else-if="selected === 'scan-empty' || selected === 'scan-buy'"
+			:key="selected"
+			:store="store"
+			:pantry="pantry"
+			:start="selected === 'scan-buy' ? 'buy' : 'empty'"
+			@close="selected = ''" />
 		<OrderSidebar
 			v-else-if="selected === 'order'"
 			:store="store"
@@ -95,10 +155,17 @@ import DishSidebar from './DishSidebar.vue'
 import InvitationCard from './InvitationCard.vue'
 import ItemSidebar from './ItemSidebar.vue'
 import OrderSidebar from './OrderSidebar.vue'
+import PantryMessage from './PantryMessage.vue'
+import PantrySidebar from './PantrySidebar.vue'
+import PantryView from './PantryView.vue'
+import ProductSidebar from './ProductSidebar.vue'
+import ScanSidebar from './ScanSidebar.vue'
 import ShareSidebar from './ShareSidebar.vue'
 import ShoppingList from './ShoppingList.vue'
+import UnpackSidebar from './UnpackSidebar.vue'
 import WeekPlan from './WeekPlan.vue'
 import { createId } from './id.ts'
+import { usePantry } from './pantry.ts'
 import { setSearch } from './share.ts'
 import { useShops } from './shops.ts'
 import { toRecipe } from './suggestions.ts'
@@ -107,13 +174,20 @@ import { addDays, lastPosition, nextFreeDay, toDay } from './week.ts'
 
 const props = defineProps<{ store: Store, household: HouseholdStore, share?: Share }>()
 
-/** Wide screens always show the list, next to the week or the dishes */
-const tab = useChoice('tab', ['week', 'list', 'dishes'])
+/** Wide screens always show the list next to the week or the dishes, only the pantry is alone */
+const remembered = useChoice('tab', ['week', 'list', 'dishes', 'pantry'])
+const pantry = usePantry(props.store)
+const tab = computed({
+	get: () => remembered.value === 'pantry' && !pantry.on.value ? 'list' : remembered.value,
+	set: (value) => (remembered.value = value),
+})
+// It is about what was done there
+watch(tab, pantry.forgetMessage)
 /** The list and the sidebar for the order show the same shop */
 const shops = useShops(props.store)
 /** Number of days to show */
 const days = ref(7)
-/** Id of the open dish or item, "order" or "share" */
+/** Id of the open dish, item or product, or the name of another sidebar */
 const selected = ref('')
 /** A new dish is saved once it has a title */
 const draft = ref<Dish>()
@@ -130,6 +204,7 @@ onUnmounted(() => {
 
 /** Both close by themselves when somebody else removes the dish or item */
 const selectedItem = computed(() => props.store.items.value.find(({ id }) => id === selected.value))
+const selectedProduct = computed(() => pantry.products.value.find(({ id }) => id === selected.value))
 const selectedDish = computed(() => {
 	const dish = props.store.allDishes.value[selected.value]
 	if (dish?.day === '') {
@@ -227,16 +302,25 @@ watch(() => isShared.value && props.store.status.value === 'signedOut', (keep) =
 	overflow-y: auto;
 }
 
-.panes--week .pane--list,
-.panes--dishes .pane--list,
-.panes--dishes .pane--week,
-.panes--list .pane--week {
+.panes--week .pane:not(.pane--week),
+.panes--list .pane:not(.pane--list),
+.panes--dishes .pane:not(.pane--dishes),
+.panes--pantry .pane:not(.pane--pantry),
+.tabs__both {
 	display: none;
+}
+
+.message {
+	width: 100%;
+	max-width: 640px;
+	margin: 0 auto;
+	padding: 0 8px;
 }
 
 .tabs {
 	display: grid;
-	grid-template-columns: 1fr 1fr 1fr;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
 	border-top: 1px solid var(--color-border);
 	padding-bottom: env(safe-area-inset-bottom);
 }
@@ -258,18 +342,44 @@ watch(() => isShared.value && props.store.status.value === 'signedOut', (keep) =
 }
 
 @container (min-width: 700px) {
-	.panes {
+	.panes:not(.panes--pantry) {
 		grid-template-columns: 1fr 1fr;
 		gap: 16px;
 	}
 
-	.panes .pane--list,
-	.panes--list .pane--week {
+	.panes:not(.panes--pantry) .pane--list,
+	.panes.panes--list .pane--week {
+		display: block;
+	}
+
+	.pane--pantry {
+		max-width: none;
+	}
+
+	.tabs:not(.tabs--pantry),
+	.tabs__one {
+		display: none;
+	}
+
+	.tabs__both {
 		display: block;
 	}
 
 	.tabs {
-		display: none;
+		order: -1;
+		grid-auto-columns: max-content;
+		padding: 0 8px;
+		border-top: 0;
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	.tabs button {
+		min-height: 44px;
+		padding: 0 16px;
+	}
+
+	.tabs button[aria-current] {
+		box-shadow: inset 0 -3px var(--color-primary-element);
 	}
 }
 </style>

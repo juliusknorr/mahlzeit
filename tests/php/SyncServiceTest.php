@@ -329,14 +329,58 @@ class SyncServiceTest extends TestCase {
 		$this->assertSame(array_slice($long, 0, 200), $this->send($this->anna, self::shop('s', ['order' => $long]))['shops'][0]['order']);
 	}
 
+	private static function change(string $type, string $id, array $fields): array {
+		return ['type' => $type, 'id' => $id, 'fields' => $fields];
+	}
+
+	public function testPantry(): void {
+		$first = $this->send(
+			$this->anna,
+			self::change('setting', 'pantry', ['value' => 'on']),
+			self::change('place', 'cellar', ['name' => ' Keller ', 'position' => 2]),
+			self::change('product', 'p', ['name' => 'Reis', 'categoryId' => 'pantry', 'placeId' => 'cellar']),
+			self::change('barcode', '4062139009954', ['productId' => 'p']),
+			self::change('stock', 's', ['productId' => 'p', 'placeId' => 'cellar', 'count' => 3, 'level' => 2]),
+		);
+		$this->assertSame([['id' => 'pantry', 'value' => 'on', 'deleted' => false]], $first['settings']);
+		$this->assertSame([['id' => 'cellar', 'name' => 'Keller', 'position' => 2.0, 'deleted' => false]], $first['places']);
+		$this->assertSame([['id' => 'p', 'name' => 'Reis', 'categoryId' => 'pantry', 'placeId' => 'cellar', 'minimum' => 1, 'deleted' => false]], $first['products']);
+		$this->assertSame([['id' => '4062139009954', 'productId' => 'p', 'deleted' => false]], $first['barcodes']);
+		$this->assertSame([['id' => 's', 'productId' => 'p', 'placeId' => 'cellar', 'count' => 3, 'level' => 2, 'deleted' => false]], $first['stock']);
+
+		// The same request again does no harm, and only what has changed comes back
+		$take = self::change('stock', 's', ['count' => 2]);
+		$this->service->sync($this->anna, $first['household'], $first['revision'], [$take]);
+		$second = $this->service->sync($this->anna, $first['household'], $first['revision'], [$take]);
+		$this->assertSame(2, $second['stock'][0]['count']);
+		$this->assertSame([], $second['products']);
+		$this->assertSame([], $this->send($this->ben)['stock']);
+	}
+
+	public function testPantrySkipsNonsense(): void {
+		$result = $this->send(
+			$this->anna,
+			self::change('stock', 'a', ['productId' => 'p', 'count' => 3]),
+			self::change('barcode', 'b', []),
+			self::change('setting', 'c', ['value' => 5]),
+			self::change('product', 'd', ['minimum' => 2]),
+			self::change('stock', 's', ['productId' => 'p', 'placeId' => 'k', 'count' => -1, 'level' => 3]),
+			self::change('product', 'p', ['name' => 'Reis', 'minimum' => 0, 'placeId' => str_repeat('x', 37)]),
+		);
+		$this->assertSame([[], []], [$result['barcodes'], $result['settings']]);
+		$this->assertSame([['id' => 's', 'productId' => 'p', 'placeId' => 'k', 'count' => 0, 'level' => 0, 'deleted' => false]], $result['stock']);
+		$this->assertSame([['id' => 'p', 'name' => 'Reis', 'categoryId' => '', 'placeId' => '', 'minimum' => 1, 'deleted' => false]], $result['products']);
+	}
+
 	public function testDeletedAccountLeavesNothingBehind(): void {
 		$user = Server::get(IUserManager::class)->createUser($this->anna, uniqid('Aa1!', true));
-		$household = $this->send($this->anna, self::item('a', ['name' => 'Milch']), self::dish('d', ['day' => '2027-01-01', 'title' => 'Lasagne']), self::shop('s', ['name' => 'Drogerie']))['household'];
+		$household = $this->send($this->anna, self::item('a', ['name' => 'Milch']), self::dish('d', ['day' => '2027-01-01', 'title' => 'Lasagne']), self::shop('s', ['name' => 'Drogerie']), self::change('product', 'p', ['name' => 'Reis']), self::change('stock', 's', ['productId' => 'p', 'placeId' => 'k']))['household'];
+		$this->assertSame(1, $this->countRows('mahlzeit_stock', $household));
 		$this->assertSame(1, $this->countRows('mahlzeit_dishes', $household));
 		$this->assertSame(1, $this->countRows('mahlzeit_shops', $household));
 		$user->delete();
 		$this->assertNull(Server::get(HouseholdRepository::class)->findHousehold($this->anna));
-		foreach (['mahlzeit_households', 'mahlzeit_members', 'mahlzeit_items', 'mahlzeit_categories', 'mahlzeit_dishes', 'mahlzeit_shops'] as $table) {
+		foreach (['mahlzeit_households', 'mahlzeit_members', 'mahlzeit_items', 'mahlzeit_categories', 'mahlzeit_dishes', 'mahlzeit_shops', 'mahlzeit_places', 'mahlzeit_products', 'mahlzeit_barcodes', 'mahlzeit_stock', 'mahlzeit_settings'] as $table) {
 			$this->assertSame(0, $this->countRows($table, $household), $table);
 		}
 	}

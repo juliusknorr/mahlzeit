@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<NcAppSidebar :name="t('mahlzeit', 'Share')" @close="emit('close')">
+	<NcAppSidebar :name="t('mahlzeit', 'Household')" @close="emit('close')">
 		<div class="share">
 			<p>{{ t('mahlzeit', 'Everybody here sees the same week plan and list and can change everything.') }}</p>
 
@@ -64,6 +64,15 @@
 					</div>
 				</NcNoteCard>
 			</template>
+
+			<div>
+				<NcCheckboxRadioSwitch type="switch" :modelValue="pantry.on.value" @update:modelValue="pantry.turn($event === true)">
+					{{ t('mahlzeit', 'Keep a pantry') }}
+				</NcCheckboxRadioSwitch>
+				<p class="hint">
+					{{ t('mahlzeit', 'Shows what is at home and where, with a barcode scanner. Switched off, everything in it is kept.') }}
+				</p>
+			</div>
 		</div>
 	</NcAppSidebar>
 </template>
@@ -72,6 +81,7 @@
 import type { OCSResponse } from '@nextcloud/typings/ocs'
 import type { NcSelectUsersModel } from '@nextcloud/vue/components/NcSelectUsers'
 import type { HouseholdStore } from './household.ts'
+import type { Pantry } from './pantry.ts'
 
 import { mdiClose } from '@mdi/js'
 import axios from '@nextcloud/axios'
@@ -81,11 +91,12 @@ import { computed, ref } from 'vue'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcSelectUsers from '@nextcloud/vue/components/NcSelectUsers'
 
-const props = defineProps<{ household: HouseholdStore }>()
+const props = defineProps<{ household: HouseholdStore, pantry: Pantry }>()
 const emit = defineEmits<{ close: [] }>()
 
 const members = computed(() => props.household.state.value.members)
@@ -162,7 +173,8 @@ li {
 	overflow-wrap: anywhere;
 }
 
-small {
+small,
+.hint {
 	display: block;
 	color: var(--color-text-maxcontrast);
 }

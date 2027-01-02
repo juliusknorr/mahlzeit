@@ -117,10 +117,11 @@ class HouseholdService {
 					$revisions[$household] = $this->repository->nextRevision($household);
 				}
 				if ($old !== null) {
-					// Who lived alone brings the open items and the week plan along. Otherwise they belong to those who stay.
+					// Who lived alone brings the open items, the week plan and the pantry along. Otherwise they belong to those who stay.
 					if ($this->repository->findMembers($old) === [$userId]) {
 						$this->syncService->copyOpenItems($old, $new, $revisions[$new]);
 						$this->syncService->copyDishes($old, $new, $revisions[$new]);
+						$this->syncService->copyPantry($old, $new, $revisions[$new]);
 					}
 					$this->repository->removeMember($userId, $old);
 				}

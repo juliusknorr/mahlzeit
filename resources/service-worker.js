@@ -39,7 +39,7 @@ self.addEventListener('fetch', (event) => {
 		if (url.pathname === PAGE) {
 			event.respondWith(openPage(request))
 		}
-	} else if (['script', 'style', 'image', 'font'].includes(request.destination)) {
+	} else if (['script', 'style', 'image', 'font'].includes(request.destination) || url.pathname.endsWith('.wasm')) {
 		event.respondWith(openAsset(request))
 	}
 })
