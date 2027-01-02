@@ -15,6 +15,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - Works without a connection: changes are kept on the device and sent later
 - Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same week plan and list
 - Changes show up on the other devices at once if the server has [notify_push](https://github.com/nextcloud/notify_push), otherwise within 20 seconds
+- The week plan is a calendar, in the Calendar app and on phones that sync calendars with Nextcloud. It can only be read, and hidden in the Calendar app
 - Can be installed on the home screen of a phone
 - List or tiles, with a picture for common groceries and household items. You can choose another picture per item
 - English and German

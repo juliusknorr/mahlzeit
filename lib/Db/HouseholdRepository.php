@@ -18,6 +18,7 @@ use OCP\IDBConnection;
  *
  * @psalm-type Table = 'mahlzeit_items'|'mahlzeit_categories'|'mahlzeit_dishes'
  * @psalm-type Invitation = array{id: int, household: int, userId: string, invitedBy: string}
+ * @psalm-type PlannedDish = array{id: string, day: string, title: string, ingredients: string, url: string, original: ?string}
  */
 class HouseholdRepository {
 	/** @var list<Table> */
@@ -154,6 +155,76 @@ class HouseholdRepository {
 			->andWhere($qb->expr()->eq('leftovers_of', $qb->createNamedParameter($dishId)))
 			->andWhere($qb->expr()->isNull('deleted_at'))
 			->executeStatement();
+	}
+
+	/** The last revision that changed a dish, null if there has never been one */
+	public function getDishRevision(int $household): ?int {
+		$qb = $this->db->getQueryBuilder();
+		$result = $qb->select($qb->func()->max('revision'))
+			->from('mahlzeit_dishes')
+			->where($qb->expr()->eq('household_id', $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT)))
+			->executeQuery();
+		$revision = $result->fetchOne();
+		$result->closeCursor();
+		return $revision === null || $revision === false ? null : (int)$revision;
+	}
+
+	/**
+	 * Dishes the app shows too: without removed ones, and without leftovers of a removed dish
+	 *
+	 * @param string $from first day
+	 * @param string $to first day after that is not included
+	 * @return list<PlannedDish> `original` is the title of the dish they are left over from
+	 */
+	public function findPlannedDishes(int $household, string $from, string $to): array {
+		$qb = $this->db->getQueryBuilder();
+		$result = $qb->select('d.id', 'd.day', 'd.title', 'd.ingredients', 'd.url', 'd.leftovers_of')
+			->selectAlias('o.title', 'original')
+			->from('mahlzeit_dishes', 'd')
+			->leftJoin('d', 'mahlzeit_dishes', 'o', $qb->expr()->andX(
+				$qb->expr()->eq('o.household_id', 'd.household_id'),
+				$qb->expr()->eq('o.id', 'd.leftovers_of'),
+				$qb->expr()->isNull('o.deleted_at'),
+			))
+			->where($qb->expr()->eq('d.household_id', $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNull('d.deleted_at'))
+			->andWhere($qb->expr()->gte('d.day', $qb->createNamedParameter($from)))
+			->andWhere($qb->expr()->lt('d.day', $qb->createNamedParameter($to)))
+			->executeQuery();
+		$dishes = [];
+		while (($row = $result->fetch()) !== false) {
+			if ((string)$row['leftovers_of'] !== '' && $row['original'] === null) {
+				continue;
+			}
+			$dishes[] = [
+				'id' => (string)$row['id'],
+				'day' => (string)$row['day'],
+				'title' => (string)$row['title'],
+				'ingredients' => (string)$row['ingredients'],
+				'url' => (string)$row['url'],
+				'original' => $row['original'] === null ? null : (string)$row['original'],
+			];
+		}
+		$result->closeCursor();
+		return $dishes;
+	}
+
+	/** @return list<string> ids, also of removed dishes and of leftovers whose original has changed */
+	public function findChangedDishes(int $household, int $since): array {
+		$qb = $this->db->getQueryBuilder();
+		$revision = $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT);
+		$result = $qb->select('d.id')
+			->from('mahlzeit_dishes', 'd')
+			->leftJoin('d', 'mahlzeit_dishes', 'o', $qb->expr()->andX(
+				$qb->expr()->eq('o.household_id', 'd.household_id'),
+				$qb->expr()->eq('o.id', 'd.leftovers_of'),
+			))
+			->where($qb->expr()->eq('d.household_id', $qb->createNamedParameter($household, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->orX($qb->expr()->gt('d.revision', $revision), $qb->expr()->gt('o.revision', $revision)))
+			->executeQuery();
+		$ids = array_map(strval(...), $result->fetchAll(\PDO::FETCH_COLUMN));
+		$result->closeCursor();
+		return $ids;
 	}
 
 	/** @return list<string> account ids */

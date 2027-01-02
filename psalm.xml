@@ -19,6 +19,7 @@
 	</extraFiles>
 	<stubs>
 		<file name="tests/stubs/notify_push.php" />
+		<file name="tests/stubs/dav.php" />
 	</stubs>
 	<issueHandlers>
 		<MissingOverrideAttribute errorLevel="suppress" />

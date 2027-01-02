@@ -9,6 +9,6 @@ declare(strict_types=1);
 
 // The tests use the real database of the Nextcloud this app is installed in
 require_once (getenv('NEXTCLOUD_ROOT') ?: __DIR__ . '/../../..') . '/lib/base.php';
-foreach (['notifications', 'mahlzeit'] as $app) {
+foreach (['dav', 'notifications', 'mahlzeit'] as $app) {
 	\OCP\Server::get(\OCP\App\IAppManager::class)->loadApp($app);
 }
