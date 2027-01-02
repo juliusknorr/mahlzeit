@@ -6,7 +6,7 @@
 import type { Dish, Item } from '../../src/types.ts'
 
 import { describe, expect, it } from 'vitest'
-import { collectDish, dishCollection, dishUses, findFrequent, findIdeas, findMatches, itemHistory, openKeys, pickIdeas } from '../../src/suggestions.ts'
+import { collectDish, dishCollection, dishUses, findCollectedIdeas, findFrequent, findIdeas, findMatches, itemHistory, openKeys, pickIdeas } from '../../src/suggestions.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2027, 0, 1)
@@ -197,6 +197,24 @@ describe('findIdeas', () => {
 		const old = Object.fromEntries(Array.from({ length: 2000 }, (_, index) => dish(`Gericht Nummer ${index}`, `2026-${String(index % 11 + 1).padStart(2, '0')}-15`)).map((entry) => [entry.id, entry]))
 		expect(findIdeas(old, TODAY, TODAY)).toHaveLength(2000)
 		const time = best(() => findIdeas(old, TODAY, TODAY))
+		expect(time).toBeLessThan(50)
+	})
+})
+
+describe('findCollectedIdeas', () => {
+	const ideas = (dishes: Dish[]) => findCollectedIdeas(Object.fromEntries(dishes.map((entry) => [entry.id, entry])), '2027-01-10', '2027-01-10')
+
+	it('takes a dish as it is in the collection, and none that was removed there', () => {
+		const pizza = dish('Pizza', '', { ingredients: 'flour' })
+		const dishes = [dish('pizza', '2026-11-01'), pizza, dish('Soup', '2026-11-01'), dish('Soup', '', { deleted: true }), dish('Curry', '2026-11-01')]
+		expect(ideas(dishes).map(({ latest }) => latest)).toEqual([pizza])
+	})
+
+	it('stays fast with ten years of dishes', () => {
+		const titles = Array.from({ length: 500 }, (_, index) => `Gericht ${index}`)
+		const dishes = [...titles.map((title) => dish(title, '')), ...Array.from({ length: 4000 }, (_, index) => dish(titles[index % 500]!, '2026-11-01'))]
+		expect(ideas(dishes)).toHaveLength(500)
+		const time = best(() => ideas(dishes))
 		expect(time).toBeLessThan(50)
 	})
 })

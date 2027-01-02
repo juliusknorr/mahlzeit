@@ -56,6 +56,7 @@ Do not claim a suite passes that could not run.
 - A dish without a day is in the collection (`DishList.vue`), every other one is in the plan. Code that goes over all dishes has to decide which it means
 - Planning copies. Changes in the plan count for that day, the collection changes only in its own view or with "Keep these changes for next time". `collectDish` adds new titles when the sidebar closes and fills in what was empty
 - Titles link the two, without regard to upper and lower case. Suggestions and ideas only offer what is in the collection
+- The ideas below the week are drawn for today and not for the free day they go to, otherwise all buttons change after every tap
 
 ## Calendar
 - `lib/Dav/` is a calendar plugin of the dav app (`sabre` in `appinfo/info.xml`), it builds the events from the dishes on every request. `OCP\Calendar\ICalendarProvider` has no ETag and no sync token, phones need both

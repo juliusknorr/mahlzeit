@@ -91,6 +91,8 @@ OC.L10N.register("mahlzeit", {
 	"For example pizza": "Zum Beispiel Pizza",
 	"Not had for a while": "Lange nicht gegessen",
 	"More ideas": "Weitere Ideen",
+	"Ideas for {day}": "Ideen für {day}",
+	"Other ideas": "Andere Ideen",
 	"Day": "Tag",
 	"Ingredients (optional), one per line": "Zutaten (optional), eine pro Zeile",
 	"Servings": "Portionen",

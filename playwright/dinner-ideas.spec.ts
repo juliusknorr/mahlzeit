@@ -135,3 +135,52 @@ test('a new household sees nothing', async ({ page }) => {
 	await expect(page.getByText('Not had for a while')).toHaveCount(0)
 	await expect(more(page)).toHaveCount(0)
 })
+
+test('plans ideas below the week, one free day after the other', async ({ page, browser, context }) => {
+	const row = page.getByRole('list', { name: /^Ideas for/ }).getByRole('button')
+	const planned = (index: number) => page.locator('.day').nth(index).locator('.dish')
+	const names = async () => (await row.allTextContents()).map((name) => name.trim())
+	await plan(browser, [
+		...Array.from({ length: 12 }, (_, index) => ({ title: `Dish ${index}`, daysAgo: 30 + index, ingredients: '2 leeks' })),
+		{ title: 'Soup', daysAgo: -1 },
+		{ title: 'Recent', daysAgo: 5 },
+	])
+	await signIn(page, 'ben')
+	await offlineReady(page)
+	await context.setOffline(true)
+	await expect(row).toHaveCount(5)
+	const first = await names()
+	expect(first).not.toContain('Recent')
+
+	await page.getByRole('button', { name: 'Other ideas' }).click()
+	await expect(row).toHaveCount(5)
+	const second = await names()
+	expect(second.filter((name) => first.includes(name))).toEqual([])
+
+	// The others stay where they are, and a double tap plans only one
+	await row.nth(1).dblclick()
+	await expect(planned(0)).toHaveText([second[1]!])
+	await expect(sidebar(page)).toHaveCount(0)
+	expect((await names()).slice(0, 4)).toEqual([second[0], second[2], second[3], second[4]])
+	await expect(planned(2)).toHaveCount(0)
+
+	// Tomorrow has a dish already. With the keyboard the focus goes on to the next idea
+	await row.first().press('Enter')
+	await expect(planned(1)).toHaveText(['Soup'])
+	await expect(planned(2)).toHaveText([second[0]!])
+	await expect(row.first()).toBeFocused()
+
+	await planned(2).click()
+	await expect(ingredients(page)).toHaveValue('2 leeks')
+	await context.setOffline(false)
+})
+
+test('has no ideas below a week that is full', async ({ page, browser }) => {
+	await plan(browser, [{ title: 'Lasagne', daysAgo: 40 }, ...Array.from({ length: 7 }, (_, index) => ({ title: `Dish ${index}`, daysAgo: -index }))])
+	await signIn(page, 'ben')
+	const row = page.getByRole('list', { name: /^Ideas for/ })
+	await expect(page.locator('.dish')).toHaveCount(7)
+	await expect(row).toHaveCount(0)
+	await page.getByRole('button', { name: 'Show next week' }).click()
+	await expect(row.getByRole('button')).toHaveText(['Lasagne'])
+})

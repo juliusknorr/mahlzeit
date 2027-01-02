@@ -186,6 +186,18 @@ export function findIdeas(all: Record<string, Dish>, day: string, today: string)
 }
 
 /**
+ * The ideas that are still in the collection, and how they are there
+ *
+ * @param all all known dishes by id, also removed ones
+ * @param day the day that needs a dish
+ * @param today the current day
+ */
+export function findCollectedIdeas(all: Record<string, Dish>, day: string, today: string): Known<Dish>[] {
+	const collection = dishCollection(Object.values(all))
+	return findIdeas(all, day, today).flatMap(({ key }) => collection.find((entry) => entry.key === key) ?? [])
+}
+
+/**
  * As many as fit, starts again at the end. Always the same number, so the list keeps its height.
  *
  * @param ideas best first

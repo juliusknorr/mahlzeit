@@ -248,7 +248,7 @@ import { createId } from './id.ts'
 import { getCookbookRecipe, hasCookbook, importRecipe, searchCookbook, toWebAddress } from './recipe.ts'
 import { MAX_SERVINGS, readScaling, readServings, scaleIngredients, writeScaling } from './servings.ts'
 import { isInstalled } from './share.ts'
-import { collectDish, dishCollection, findCollected, findIdeas, findMatches, pickIdeas, toRecipe } from './suggestions.ts'
+import { collectDish, dishCollection, findCollected, findCollectedIdeas, findMatches, pickIdeas, toRecipe } from './suggestions.ts'
 import { addDays, formatDay, ingredientsToList, lastPosition, nextFreeDay } from './week.ts'
 
 const props = defineProps<{
@@ -354,11 +354,7 @@ const known = isNew.value ? props.store.allDishes.value : {}
 const planned = isNew.value
 const ideas = computed(() => collected
 	? []
-	: findIdeas(known, day.value, today).flatMap(({ key, count }) => {
-			// Only what is still in the collection, and how it is there
-			const latest = findCollected(Object.values(known), key)
-			return latest && !latest.deleted ? [{ key, count, latest }] : []
-		}))
+	: findCollectedIdeas(known, day.value, today))
 const firstIdea = ref(0)
 const shownIdeas = computed(() => pickIdeas(ideas.value, firstIdea.value))
 const ideasLabel = useId()

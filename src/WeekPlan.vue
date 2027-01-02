@@ -42,6 +42,31 @@
 				</template>
 			</NcButton>
 		</div>
+		<div v-if="freeDay && ideas.length" class="ideas">
+			<div class="ideas__head">
+				<span :id="ideasLabel">{{ t('mahlzeit', 'Ideas for {day}', { day: formatDay(freeDay) }, { escape: false }) }}</span>
+				<NcButton
+					v-if="ideas.length > shownIdeas.length"
+					variant="tertiary"
+					:aria-label="t('mahlzeit', 'Other ideas')"
+					:title="t('mahlzeit', 'Other ideas')"
+					@click="firstIdea += shownIdeas.length">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiShuffleVariant" />
+					</template>
+				</NcButton>
+			</div>
+			<ul ref="ideaList" class="ideas__list" :aria-labelledby="ideasLabel">
+				<li v-for="({ key, latest }, index) in shownIdeas" :key="key">
+					<NcButton class="ideas__button" :aria-label="t('mahlzeit', 'Plan {dish}', { dish: latest.title }, { escape: false })" @click="planIdea(latest, index, $event)">
+						<template v-if="findDishPicture(latest.title)" #icon>
+							<DishPicture :title="latest.title" />
+						</template>
+						{{ latest.title }}
+					</NcButton>
+				</li>
+			</ul>
+		</div>
 		<NcButton
 			v-if="days === 7"
 			class="more"
@@ -56,13 +81,16 @@
 import type { Store } from './store.ts'
 import type { Dish } from './types.ts'
 
-import { mdiPlus, mdiSilverwareForkKnife } from '@mdi/js'
+import { mdiPlus, mdiShuffleVariant, mdiSilverwareForkKnife } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { computed, shallowRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import DishPicture from './DishPicture.vue'
 import { vDrag } from './drag.ts'
+import { createId } from './id.ts'
+import { findDishPicture } from './pictures.ts'
+import { findCollectedIdeas, pickIdeas, toRecipe } from './suggestions.ts'
 import { addDays, formatDay, moveDish } from './week.ts'
 
 /** Number of days to show */
@@ -76,6 +104,29 @@ const held = shallowRef<typeof current.value>()
 const week = computed(() => held.value ?? current.value)
 
 const titleOf = (dish: Dish) => dish.leftoversOf ? props.store.allDishes.value[dish.leftoversOf]?.title ?? '' : dish.title
+
+/** The first day on the screen without a dish */
+const freeDay = computed(() => current.value.find(({ dishes }) => dishes.length === 0)?.day)
+// For today and not for the free day: that changes with every tap and would mix up the buttons
+const ideas = computed(() => findCollectedIdeas(props.store.allDishes.value, props.today, props.today))
+const firstIdea = ref(0)
+const shownIdeas = computed(() => pickIdeas(ideas.value, firstIdea.value))
+const ideasLabel = useId()
+const ideaList = useTemplateRef('ideaList')
+
+async function planIdea(dish: Dish, index: number, event: MouseEvent) {
+	// The next idea moves up, the second tap of a double tap must not plan it
+	if (event.detail > 1) {
+		return
+	}
+	props.store.change({ type: 'dish', id: createId(), fields: { ...toRecipe(dish), day: freeDay.value!, position: 1 } })
+	// The button goes away. With a keyboard (no clicks counted) continue at the next one
+	if (event.detail === 0) {
+		await nextTick()
+		const left = ideaList.value?.querySelectorAll('button')
+		left?.[Math.min(index, left.length - 1)]?.focus()
+	}
+}
 
 function start() {
 	held.value = current.value
@@ -208,6 +259,46 @@ li .dish.dish {
 	opacity: 1 !important;
 	border-radius: var(--border-radius-element);
 	box-shadow: 0 4px 14px rgb(0 0 0 / .25);
+}
+
+.ideas {
+	padding: 8px 0;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.ideas__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 44px;
+	color: var(--color-text-maxcontrast);
+}
+
+.ideas__list {
+	display: flex;
+	gap: 8px;
+	/* Room for the focus ring, which would be cut off */
+	margin: 0 -4px;
+	padding: 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.ideas__list li {
+	flex: none;
+	max-width: 100%;
+}
+
+.ideas .ideas__button {
+	min-height: 44px;
+	font-weight: normal;
+}
+
+/* A mouse can't swipe */
+@media (hover: hover) {
+	.ideas__list {
+		flex-wrap: wrap;
+	}
 }
 
 .more {
