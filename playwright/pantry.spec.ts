@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { add, api, comeBack, group, offlineReady, reset, signIn } from './helpers.ts'
+import { add, api, comeBack, group, offlineReady, PASSWORD, reset, signIn } from './helpers.ts'
 
 const CODE = '4062139009954'
 const VIDEO = join(tmpdir(), 'mahlzeit-barcode.y4m')
@@ -175,6 +175,73 @@ test('stays quick with many products', async ({ page, browser }) => {
 	await page.getByLabel('Find or add').fill('')
 	await page.getByRole('button', { name: 'Show all 101' }).click()
 	await expect(rows).toHaveCount(101)
+})
+
+test('takes stock of a place', async ({ page, browser }) => {
+	test.setTimeout(90_000)
+	await api(browser, 'ben', 'POST', 'sync', { changes: [
+		{ type: 'setting', id: 'pantry', fields: { value: 'on' } },
+		...['kitchen', 'cellar'].map((id, position) => ({ type: 'place', id, fields: { name: id, position, deleted: false } })),
+		...['Rice', 'Beans', 'Salt'].flatMap((name) => [
+			{ type: 'product', id: `take-${name}`, fields: { name, deleted: false } },
+			{ type: 'stock', id: `take-${name}-cellar`, fields: { productId: `take-${name}`, placeId: 'cellar', count: 3, level: 2, deleted: false } },
+		]),
+		{ type: 'barcode', id: CODE, fields: { productId: 'take-Rice', deleted: false } },
+	] })
+	await signIn(page, 'ben')
+	await tab(page, 'Pantry').click()
+	await page.getByRole('button', { name: 'Stocktaking' }).click()
+	await sidebar(page).getByLabel('Place').selectOption('cellar')
+	await sidebar(page).getByRole('button', { name: '3 Beans is right' }).click()
+	await sidebar(page).getByRole('button', { name: 'Count with the scanner' }).click()
+	await expect(sidebar(page).getByRole('status')).toContainText('Rice: 1 counted')
+	await sidebar(page).getByRole('button', { name: 'Back to stocktaking' }).click()
+	await sidebar(page).getByLabel('Something else is here').fill('Honey')
+	await sidebar(page).getByLabel('Something else is here').press('Enter')
+	await expect(count(page, 'cellar', 'Rice')).toHaveText('3')
+
+	// Nextcloud empties the local storage when the session ends
+	await page.context().clearCookies()
+	await page.waitForURL(/\/login/, { timeout: 40_000 })
+	await page.locator('#user').fill('ben')
+	await page.locator('#password').fill(PASSWORD)
+	await page.locator('button[type="submit"]').click()
+	await page.getByRole('navigation', { name: 'Views' }).waitFor()
+	await tab(page, 'Pantry').click()
+	await page.getByRole('button', { name: 'Stocktaking' }).click()
+	await sidebar(page).getByLabel('Place').selectOption('cellar')
+	await sidebar(page).getByRole('button', { name: 'Continue' }).click()
+	await expect(sidebar(page).getByText('1 product was not counted')).toBeVisible()
+	await sidebar(page).getByText('Is not there any more').click()
+	await expect(sidebar(page).getByRole('listitem')).toHaveText([/Honey.*0 → 1/, /Rice.*3 → 1/, /Salt.*3 → 0/])
+	await sidebar(page).getByRole('button', { name: 'Save' }).click()
+	await expect(page.getByText('3 products corrected')).toBeVisible()
+	await expect(count(page, 'cellar', 'Rice')).toHaveText('1')
+	await expect(group(page, 'Empty')).toContainText('Salt')
+	await expect(group(page, 'Empty')).toContainText('Already on the list')
+	await page.getByRole('button', { name: 'Undo' }).click()
+	await expect(count(page, 'cellar', 'Salt')).toHaveText('3')
+
+	// Somebody else removes the place, what was chosen for it must not empty the next one
+	await api(browser, 'ben', 'POST', 'sync', { changes: [{ type: 'stock', id: 'take-Salt-kitchen', fields: { productId: 'take-Salt', placeId: 'kitchen', count: 4, level: 2, deleted: false } }] })
+	await expect(async () => {
+		await comeBack(page)
+		await expect(count(page, 'kitchen', 'Salt')).toHaveText('4', { timeout: 1000 })
+	}).toPass()
+	await page.getByRole('button', { name: 'Stocktaking' }).click()
+	await sidebar(page).getByLabel('Place').selectOption('cellar')
+	await sidebar(page).getByRole('button', { name: 'Continue' }).click()
+	await sidebar(page).getByText('Is not there any more').click()
+	await api(browser, 'ben', 'POST', 'sync', { changes: [
+		...['Rice', 'Beans', 'Salt'].map((name) => ({ type: 'stock', id: `take-${name}-cellar`, fields: { count: 0, level: 0 } })),
+		{ type: 'place', id: 'cellar', fields: { deleted: true } },
+	] })
+	await expect(async () => {
+		await comeBack(page)
+		await expect(sidebar(page).getByLabel('Place')).toHaveValue('kitchen', { timeout: 1000 })
+	}).toPass()
+	await sidebar(page).getByRole('button', { name: 'Continue' }).click()
+	await expect(sidebar(page).getByText('None')).toBeVisible()
 })
 
 test('the household decides how it counts', async ({ page }) => {

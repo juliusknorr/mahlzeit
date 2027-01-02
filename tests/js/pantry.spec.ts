@@ -133,6 +133,107 @@ describe('pantry', () => {
 		expect(pantry.findCode('4009999000011')).toBeUndefined()
 	})
 
+	describe('stocktaking', () => {
+		beforeEach(() => {
+			pantry.set(get('Rice'), 'cellar', 3)
+			pantry.set(get('Milk'), 'cellar', 2)
+			pantry.set(get('Milk'), 'kitchen', 1)
+		})
+		const changes = (isAll: boolean) => pantry.findDifferences('cellar', isAll).map(({ product, old, value }) => [product.name, old, value])
+
+		it('changes nothing before it is finished', () => {
+			pantry.note('Rice', 'cellar', 1)
+			expect(pantry.amount('Rice', 'cellar')).toBe(3)
+			expect(changes(false)).toEqual([['Rice', 3, 1]])
+			expect(changes(true)).toEqual([['Milk', 2, 0], ['Rice', 3, 1]])
+			expect(pantry.noted('Rice', 'kitchen')).toBeUndefined()
+			pantry.forgetNotes('cellar')
+			expect(changes(false)).toEqual([])
+		})
+
+		it('leaves what was not counted, and undo takes everything back', () => {
+			pantry.note('Rice', 'cellar', 0)
+			pantry.finishStocktaking('cellar', false, true)
+			expect([pantry.total('Rice'), pantry.total('Milk')]).toEqual([0, 3])
+			expect(list()).toEqual(['Rice'])
+			expect(pantry.noted('Rice', 'cellar')).toBeUndefined()
+			pantry.undo()
+			expect(pantry.amount('Rice', 'cellar')).toBe(3)
+			expect(list()).toEqual([])
+		})
+
+		it('brings the notes back too, so nothing has to be counted again', () => {
+			pantry.note('Rice', 'cellar', 1)
+			pantry.finishStocktaking('cellar', false, false)
+			pantry.undo()
+			expect(changes(false)).toEqual([['Rice', 3, 1]])
+		})
+
+		it('does not overwrite what has changed since it was counted', () => {
+			pantry.note('Rice', 'cellar', 5)
+			pantry.take(get('Rice'), 'cellar')
+			expect(pantry.isOutdated('Rice', 'cellar')).toBe(true)
+			expect(changes(false)).toEqual([])
+			// It was there, so it is not gone
+			expect(changes(true)).toEqual([['Milk', 2, 0]])
+			pantry.noteOne(get('Rice'), 'cellar')
+			expect(pantry.message.value!.text).toContain('the count starts again')
+			pantry.note('Rice', 'cellar', 4)
+			expect(changes(false)).toEqual([['Rice', 2, 4]])
+		})
+
+		it('has no undo that takes later counts away', () => {
+			pantry.noteOne(get('Rice'), 'cellar')
+			pantry.note('Rice', 'cellar', 2)
+			expect(pantry.message.value).toBeUndefined()
+			pantry.noteOne(get('Rice'), 'cellar')
+			pantry.forgetNotes('cellar')
+			expect(pantry.message.value).toBeUndefined()
+		})
+
+		it('does not put something on the list twice', () => {
+			addItem('a', 'rice')
+			pantry.note('Rice', 'cellar', 0)
+			pantry.finishStocktaking('cellar', false, true)
+			expect(list()).toEqual(['rice'])
+		})
+
+		it('only lists what is missing everywhere, and only if that is wanted', () => {
+			pantry.finishStocktaking('cellar', true, true)
+			expect(pantry.total('Milk')).toBe(1)
+			expect(list()).toEqual(['Rice'])
+			pantry.undo()
+			pantry.finishStocktaking('cellar', true, false)
+			expect(list()).toEqual([])
+		})
+
+		it('counts packs from the scanner, also of something new', () => {
+			pantry.noteOne(get('Rice'), 'cellar')
+			pantry.noteOne(get('Rice'), 'cellar')
+			expect(pantry.noted('Rice', 'cellar')).toBe(2)
+			pantry.undo()
+			expect(pantry.noted('Rice', 'cellar')).toBe(1)
+			const { product, changes: before } = pantry.prepare('Beans', '40099996')
+			pantry.noteOne(product, 'cellar', before)
+			expect(changes(false)).toEqual([['Beans', 0, 1], ['Rice', 3, 1]])
+			pantry.undo()
+			expect(get('Beans')).toBeUndefined()
+			expect(changes(false)).toEqual([['Rice', 3, 1]])
+		})
+
+		it('does not take packs for levels', () => {
+			pantry.note('Rice', 'cellar', 1)
+			pantry.setCounting(false)
+			expect(pantry.noted('Rice', 'cellar')).toBeUndefined()
+			pantry.note('Rice', 'cellar', 0)
+			pantry.finishStocktaking('cellar', false, false)
+			expect(pantry.amount('Rice', 'cellar')).toBe(0)
+			pantry.undo()
+			pantry.setCounting(true)
+			expect(pantry.noted('Rice', 'cellar')).toBe(1)
+		})
+	})
+
 	it('takes back only its own changes', () => {
 		const other = usePantry(store)
 		pantry.set(get('Rice'), 'kitchen', 50)

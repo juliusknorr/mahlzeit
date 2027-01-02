@@ -270,6 +270,30 @@ describe('store', () => {
 			expect((await (await openDatabase('anna')).load()).queue).toEqual([])
 		})
 
+		it('keeps notes of all tabs, and a sync does not touch them', async () => {
+			const [one, two] = [device(await openDatabase('anna')), device(await openDatabase('anna'))]
+			one.note({ rice: { value: 1, seen: 2 }, milk: { value: 3, seen: 3 } })
+			two.note({ salt: { value: 2, seen: 2 } })
+			await two.load()
+			one.note({ milk: undefined })
+			await one.change(add('bread'))
+			const restarted = device(await openDatabase('anna'))
+			await restarted.load()
+			expect(restarted.notes.value).toEqual({ rice: { value: 1, seen: 2 }, salt: { value: 2, seen: 2 } })
+			const other = device(await openDatabase('ben'))
+			await other.load()
+			expect(other.notes.value).toEqual({})
+		})
+
+		it('keeps a note made while it loads', async () => {
+			const store = device(await openDatabase('anna'))
+			store.note({ rice: { value: 1, seen: 2 } })
+			const loading = store.load()
+			store.note({ milk: { value: 3, seen: 3 } })
+			await loading
+			expect(Object.keys(store.notes.value)).toEqual(['rice', 'milk'])
+		})
+
 		it('keeps accounts apart', async () => {
 			await device(await openDatabase('anna')).change(add('milk'))
 			const other = device(await openDatabase('ben'))

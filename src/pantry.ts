@@ -27,6 +27,12 @@ export interface Message {
 	ask?: Product
 }
 
+export interface Difference {
+	product: Product
+	old: number
+	value: number
+}
+
 const keyOf = (productId: string, placeId: string) => `${productId}\n${placeId}`
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -53,7 +59,7 @@ export function readCode(text: string): string {
  *
  * @param store list with its products and places
  */
-export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'categories' | 'change'>) {
+export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'categories' | 'change' | 'notes' | 'note'>) {
 	const message = ref<Message>()
 
 	const setting = (id: string) => store.view.value.settings[id]?.value
@@ -110,16 +116,23 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 		}
 		store.change(...changes)
 		return () => {
+			// All at once, there can be a thousand
+			const view = store.view.value
+			const back: Change[] = []
 			for (const change of [...changes].reverse()) {
 				const old = row(before, change)
-				const now = row(store.view.value, change)
+				const now = row(view, change)
 				const ours = written.get(`${change.type} ${change.id}`)!
 				const isSame = Object.keys(change.fields).every((key) => now?.[key] === ours[key])
 				// Somebody has put the new product somewhere else too
-				const isUsed = change.type === 'product' && !old && placesOf(change.id).length > 0
+				const isUsed = change.type === 'product' && !old && Object.values(view.stock).some(({ id, productId, count, level, deleted }) => productId === change.id
+					&& !deleted && (count > 0 || level > 0) && !back.some((other) => other.type === 'stock' && other.id === id))
 				if (isSame && !isUsed) {
-					store.change({ ...change, fields: old ? Object.fromEntries(Object.keys(change.fields).map((key) => [key, old[key]])) : { deleted: true } } as Change)
+					back.push({ ...change, fields: old ? Object.fromEntries(Object.keys(change.fields).map((key) => [key, old[key]])) : { deleted: true } } as Change)
 				}
+			}
+			if (back.length > 0) {
+				store.change(...back)
 			}
 		}
 	}
@@ -143,6 +156,15 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 		fields: { name, amount: '', categoryId, done: false, createdAt: Date.now() },
 	})
 
+	// How much is left counts for all places
+	const isLow = (product: Product, left: number) => emptyRule.value !== 'minimum' ? left === 0 : left < (counting.value ? product.minimum : 2)
+	const isListed = (product: Product) => openKeys(store.items.value).has(product.name.toLowerCase())
+	/** In all places, if it was this much in one of them */
+	function totalWith(productId: string, placeId: string, value: number): number {
+		const others = total(productId, placeId)
+		return counting.value ? others + value : Math.max(others, value)
+	}
+
 	/**
 	 * Something was taken out. Decides if it has to go on the list.
 	 *
@@ -152,13 +174,13 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 	 * @param changes what to save in any case
 	 */
 	function runOut(text: string, product: Product, left: number, changes: Change[]) {
-		const isLow = emptyRule.value !== 'minimum' ? left === 0 : left < (counting.value ? product.minimum : 2)
-		const listed = openKeys(store.items.value).has(product.name.toLowerCase())
-		const ask = isLow && !listed && emptyRule.value === 'ask'
-		const add = isLow && !listed && !ask
+		const low = isLow(product, left)
+		const listed = isListed(product)
+		const ask = low && !listed && emptyRule.value === 'ask'
+		const add = low && !listed && !ask
 		const undo = apply(...changes, ...(add ? [toItem(product)] : []))
 		message.value = {
-			text: isLow && !ask ? `${text} · ${listed ? t('mahlzeit', 'Already on the list') : t('mahlzeit', 'Now on the list')}` : text,
+			text: low && !ask ? `${text} · ${listed ? t('mahlzeit', 'Already on the list') : t('mahlzeit', 'Now on the list')}` : text,
 			undo: changes.length > 0 || add ? undo : undefined,
 			ask: ask ? product : undefined,
 		}
@@ -177,8 +199,7 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 		const text = describe(product.name, placeId, value)
 		const changes = [...before, toStock(product.id, placeId, value)]
 		if (value < old) {
-			const others = total(product.id, placeId)
-			runOut(text, product, counting.value ? others + value : Math.max(others, value), changes)
+			runOut(text, product, totalWith(product.id, placeId, value), changes)
 		} else {
 			message.value = { text, undo: apply(...changes) }
 		}
@@ -195,6 +216,55 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 		)
 		return { undo, value }
 	}
+
+	/** Packs and levels are different numbers, so each has its own notes */
+	const noteKey = (productId: string, placeId: string) => `${counting.value ? 'count' : 'level'}\n${keyOf(productId, placeId)}`
+	/** Counted before the stock has changed: what is right now? Nobody knows, so it counts as not counted. */
+	function isOutdated(productId: string, placeId: string): boolean {
+		const note = store.notes.value[noteKey(productId, placeId)]
+		return note !== undefined && note.seen !== amount(productId, placeId)
+	}
+	function noted(productId: string, placeId: string): number | undefined {
+		return isOutdated(productId, placeId) ? undefined : store.notes.value[noteKey(productId, placeId)]?.value
+	}
+
+	/**
+	 * Counted, but not saved for the household yet
+	 *
+	 * @param productId what was counted
+	 * @param placeId where
+	 * @param value how much there is
+	 */
+	function note(productId: string, placeId: string, value: number) {
+		// Undo of an earlier scan would take this away too
+		message.value = undefined
+		store.note({ [noteKey(productId, placeId)]: { value: Math.min(MAX_PACKS, Math.max(0, value)), seen: amount(productId, placeId) } })
+	}
+	/**
+	 * Returns what brings them back
+	 *
+	 * @param placeId where
+	 */
+	function forgetNotes(placeId: string): () => void {
+		const keys = products.value.map(({ id }) => noteKey(id, placeId)).filter((key) => store.notes.value[key])
+		const before = Object.fromEntries(keys.map((key) => [key, store.notes.value[key]]))
+		message.value = undefined
+		store.note(Object.fromEntries(keys.map((key) => [key, undefined])))
+		return () => store.note(before)
+	}
+
+	/**
+	 * What stocktaking would change in a place
+	 *
+	 * @param placeId where
+	 * @param isAll what was not counted is not there any more. Something outdated was there when it was counted, it stays.
+	 */
+	const findDifferences = (placeId: string, isAll: boolean): Difference[] => products.value
+		.map((product) => {
+			const old = amount(product.id, placeId)
+			return { product, old, value: noted(product.id, placeId) ?? (isAll && !isOutdated(product.id, placeId) ? 0 : old) }
+		})
+		.filter(({ old, value }) => old !== value)
 
 	return {
 		on,
@@ -235,6 +305,66 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 				...(known ? [] : [{ type: 'product' as const, id, fields }]),
 				...(code ? [{ type: 'barcode' as const, id: code, fields: { productId: id, deleted: false } }] : []),
 			] }
+		},
+
+		noted,
+		isOutdated,
+		note,
+		forgetNotes,
+		findDifferences,
+
+		/**
+		 * Counts one more pack. Without counting packs it is just there.
+		 *
+		 * @param product what it is
+		 * @param placeId where
+		 * @param before what has to be saved first
+		 */
+		noteOne(product: Product, placeId: string, before: Change[] = []) {
+			const undo = apply(...before)
+			const value = counting.value ? Math.min(MAX_PACKS, (noted(product.id, placeId) ?? 0) + 1) : 2
+			const key = noteKey(product.id, placeId)
+			const old = store.notes.value[key]
+			const startsAgain = isOutdated(product.id, placeId)
+			note(product.id, placeId, value)
+			const text = counting.value
+				? t('mahlzeit', '{name}: {count} counted', { name: product.name, count: value }, { escape: false })
+				: `${product.name}: ${levelName(value)}`
+			message.value = {
+				text: startsAgain ? `${text} · ${t('mahlzeit', 'The stock has changed, the count starts again')}` : text,
+				undo() {
+					store.note({ [key]: old })
+					undo()
+				},
+			}
+		},
+
+		/**
+		 * Saves what was counted in a place
+		 *
+		 * @param placeId where
+		 * @param isAll what was not counted is not there any more
+		 * @param toList put what is missing now on the list
+		 */
+		finishStocktaking(placeId: string, isAll: boolean, toList: boolean) {
+			const differences = findDifferences(placeId, isAll)
+			const missing = toList
+				? differences.filter(({ product, old, value }) => value < old && isLow(product, totalWith(product.id, placeId, value)) && !isListed(product))
+				: []
+			const undo = apply(
+				...differences.map(({ product, value }) => toStock(product.id, placeId, value)),
+				...missing.map(({ product }) => toItem(product)),
+			)
+			const bringBack = forgetNotes(placeId)
+			message.value = {
+				text: differences.length === 0 ? t('mahlzeit', 'Everything was right') : n('mahlzeit', '%n product corrected', '%n products corrected', differences.length),
+				undo: differences.length === 0
+					? undefined
+					: () => {
+							undo()
+							bringBack()
+						},
+			}
 		},
 
 		/**

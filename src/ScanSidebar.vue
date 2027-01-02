@@ -3,9 +3,13 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<NcAppSidebar :name="t('mahlzeit', 'Scan')" @close="emit('close')">
+	<NcAppSidebar :name="start === 'count' ? t('mahlzeit', 'Count with the scanner') : t('mahlzeit', 'Scan')" @close="emit('close')">
 		<div class="scan">
-			<div class="scan__modes" role="group" :aria-label="t('mahlzeit', 'What has happened?')">
+			<div
+				v-if="mode !== 'count'"
+				class="scan__modes"
+				role="group"
+				:aria-label="t('mahlzeit', 'What has happened?')">
 				<NcButton wide :pressed="mode === 'empty'" @click="switchTo('empty')">
 					{{ t('mahlzeit', 'Is empty') }}
 				</NcButton>
@@ -87,6 +91,13 @@
 					{{ t('mahlzeit', 'OK') }}
 				</NcButton>
 			</form>
+			<NcButton
+				v-if="mode === 'count'"
+				variant="primary"
+				wide
+				@click="emit('close')">
+				{{ t('mahlzeit', 'Back to stocktaking') }}
+			</NcButton>
 		</div>
 	</NcAppSidebar>
 </template>
@@ -98,7 +109,7 @@ import type { Suggestion } from './SuggestField.vue'
 import type { Change, Product } from './types.ts'
 
 import { t } from '@nextcloud/l10n'
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
@@ -111,7 +122,7 @@ import { startScanner } from './scanner.ts'
 import { findMatches, itemHistory } from './suggestions.ts'
 import { useRemembered } from './view.ts'
 
-const props = defineProps<{ store: Store, pantry: Pantry, start: 'empty' | 'buy' }>()
+const props = defineProps<{ store: Store, pantry: Pantry, start: 'empty' | 'buy' | 'count', countIn?: string }>()
 const emit = defineEmits<{ close: [] }>()
 
 const mode = ref(props.start)
@@ -121,6 +132,9 @@ const placeId = computed({
 	get: () => (props.pantry.places.value.find(({ id }) => id === remembered.value) ?? props.pantry.places.value[0])?.id ?? '',
 	set: (id) => (remembered.value = id),
 })
+
+// Somebody else has removed the place that is being counted
+watch(() => props.start === 'count' && !props.pantry.places.value.some(({ id }) => id === props.countIn), (isGone) => isGone && emit('close'))
 
 /** Scanned and not known yet */
 const code = ref('')
@@ -161,6 +175,11 @@ function take(product: Product, from: string | undefined, changes: Change[]) {
 }
 
 async function count(product: Product, changes: Change[] = []) {
+	if (mode.value === 'count') {
+		props.pantry.noteOne(product, props.countIn!, changes)
+		forget()
+		return
+	}
 	if (mode.value === 'buy') {
 		props.pantry.buy(product, placeId.value, changes)
 		forget()
