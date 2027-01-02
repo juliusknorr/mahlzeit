@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- Pantry: what is at home and where, in packs or only as in stock, low and empty. Switch it on under Household
+- Scan barcodes with the camera: shopping goes into the pantry and off the list, what runs out goes on the list
+- Put the trolley away into the pantry without scanning
+
 ## 0.8.0
 
 - Dishes have their own page: search them, change them and plan them again
