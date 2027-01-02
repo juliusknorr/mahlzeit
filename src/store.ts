@@ -4,19 +4,37 @@
  */
 
 import type { Database } from './db.ts'
-import type { Base, Category, Change, Dish, Item, Queued, Shop, SyncResponse } from './types.ts'
+import type { Barcode, Base, Category, Change, Dish, Item, Place, Product, Queued, Setting, Shop, Stock, SyncResponse, Tables } from './types.ts'
 
 import { computed, ref, shallowRef } from 'vue'
 import { emptyBase } from './db.ts'
 
 /** Also in lib/Controller/SyncController.php */
 const MAX_CHANGES = 200
-const NEW_ITEM: Item = { id: '', name: '', amount: '', categoryId: '', dishId: '', done: false, picture: '', createdAt: 0, deleted: false }
-const NEW_CATEGORY: Category = { id: '', name: '', position: 0, deleted: false }
-const NEW_DISH: Dish = { id: '', day: '', position: 0, title: '', ingredients: '', servings: 0, scaling: '', url: '', leftoversOf: '', deleted: false }
-const NEW_SHOP: Shop = { id: '', name: '', order: [], off: [], deleted: false }
-/** Where the answer of the server has the entries of a type */
-const ANSWERS = { item: 'items', category: 'categories', dish: 'dishes', shop: 'shops' } as const
+/** What is not in a change yet */
+const EMPTY = {
+	item: { id: '', name: '', amount: '', categoryId: '', dishId: '', done: false, picture: '', createdAt: 0, deleted: false } satisfies Item,
+	category: { id: '', name: '', position: 0, deleted: false } satisfies Category,
+	dish: { id: '', day: '', position: 0, title: '', ingredients: '', servings: 0, scaling: '', url: '', leftoversOf: '', deleted: false } satisfies Dish,
+	shop: { id: '', name: '', order: [], off: [], deleted: false } satisfies Shop,
+	place: { id: '', name: '', position: 0, deleted: false } satisfies Place,
+	product: { id: '', name: '', categoryId: '', placeId: '', minimum: 1, deleted: false } satisfies Product,
+	barcode: { id: '', productId: '', deleted: false } satisfies Barcode,
+	stock: { id: '', productId: '', placeId: '', count: 0, level: 0, deleted: false } satisfies Stock,
+	setting: { id: '', value: '', deleted: false } satisfies Setting,
+}
+/** Where the answer of the server and the view have the entries of a type */
+export const TABLES = {
+	item: 'items',
+	category: 'categories',
+	dish: 'dishes',
+	shop: 'shops',
+	place: 'places',
+	product: 'products',
+	barcode: 'barcodes',
+	stock: 'stock',
+	setting: 'settings',
+} as const satisfies Record<Change['type'], keyof Tables>
 
 export type Status = 'ok' | 'offline' | 'signedOut' | 'error'
 
@@ -38,14 +56,11 @@ export interface Options {
  */
 export function applyResponse(base: Base, response: SyncResponse): Base {
 	const start = response.reset || base.household !== response.household ? emptyBase() : base
-	return {
-		household: response.household,
-		revision: response.revision,
-		items: { ...start.items, ...Object.fromEntries(response.items.map((item) => [item.id, item])) },
-		categories: { ...start.categories, ...Object.fromEntries(response.categories.map((category) => [category.id, category])) },
-		dishes: { ...start.dishes, ...Object.fromEntries((response.dishes ?? []).map((dish) => [dish.id, dish])) },
-		shops: { ...start.shops, ...Object.fromEntries((response.shops ?? []).map((shop) => [shop.id, shop])) },
-	}
+	const tables = Object.fromEntries(Object.values(TABLES).map((table) => [
+		table,
+		{ ...start[table], ...Object.fromEntries((response[table] ?? []).map((row) => [row.id, row])) },
+	])) as unknown as Tables
+	return { household: response.household, revision: response.revision, ...tables }
 }
 
 /**
@@ -54,23 +69,13 @@ export function applyResponse(base: Base, response: SyncResponse): Base {
  * @param base confirmed state
  * @param queue waiting changes
  */
-export function project(base: Base, queue: Queued[]): Pick<Base, 'items' | 'categories' | 'dishes' | 'shops'> {
-	const items = { ...base.items }
-	const categories = { ...base.categories }
-	const dishes = { ...base.dishes }
-	const shops = { ...base.shops }
-	for (const change of queue) {
-		if (change.type === 'item') {
-			items[change.id] = { ...(items[change.id] ?? NEW_ITEM), ...change.fields, id: change.id }
-		} else if (change.type === 'dish') {
-			dishes[change.id] = { ...(dishes[change.id] ?? NEW_DISH), ...change.fields, id: change.id }
-		} else if (change.type === 'shop') {
-			shops[change.id] = { ...(shops[change.id] ?? NEW_SHOP), ...change.fields, id: change.id }
-		} else {
-			categories[change.id] = { ...(categories[change.id] ?? NEW_CATEGORY), ...change.fields, id: change.id }
-		}
+export function project(base: Base, queue: Queued[]): Tables {
+	const view: Record<string, Record<string, object>> = Object.fromEntries(Object.values(TABLES).map((table) => [table, { ...base[table] }]))
+	for (const { type, id, fields } of queue) {
+		const rows = view[TABLES[type]]!
+		rows[id] = { ...(rows[id] ?? EMPTY[type]), ...fields, id }
 	}
-	return { items, categories, dishes, shops }
+	return view as unknown as Tables
 }
 
 /**
@@ -141,8 +146,8 @@ export function createStore(options: Options) {
 				since: stored.base.revision,
 				changes: batch.map(({ type, id, fields }) => ({ type, id, fields }) as Change),
 			})
-			// An older server skips dishes or shops, they wait until it is updated
-			const sent = batch.filter(({ type }) => response[ANSWERS[type]]).map(({ key }) => key)
+			// An older server skips what it does not know, it waits until it is updated
+			const sent = batch.filter(({ type }) => response[TABLES[type]]).map(({ key }) => key)
 			const confirmed = applyResponse(stored.base, response)
 			await db.commit(confirmed, sent)
 			base.value = confirmed
@@ -176,7 +181,7 @@ export function createStore(options: Options) {
 		return running
 	}
 
-	return { allItems, items, categories, allDishes, dishes, shops, pending, status, ready, load, change, sync }
+	return { view, allItems, items, categories, allDishes, dishes, shops, pending, status, ready, load, change, sync }
 }
 
 export type Store = ReturnType<typeof createStore>

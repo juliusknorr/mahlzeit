@@ -15,6 +15,12 @@ use OCP\Server;
 use PHPUnit\Framework\TestCase;
 
 class PageControllerTest extends TestCase {
+	public function testAllowsTheScanner(): void {
+		$headers = Server::get(PageController::class)->index()->getHeaders();
+		self::assertStringContainsString("camera 'self'", $headers['Feature-Policy']);
+		self::assertStringContainsString("'wasm-unsafe-eval'", $headers['Content-Security-Policy']);
+	}
+
 	public function testManifestIsTheOneOfThemingPlusSharing(): void {
 		$theming = Server::get(ThemingController::class)->getManifest('mahlzeit');
 		$response = Server::get(PageController::class)->manifest();

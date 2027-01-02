@@ -21,6 +21,7 @@
 			<span class="item__text">
 				<span class="item__name">{{ item.name }}</span> <span v-if="item.amount" class="item__more">{{ item.amount }}</span>
 				<span v-if="dish && !item.done" class="item__more item__dish">{{ dish }}</span>
+				<span v-if="stock && !item.done" class="item__more item__stock">{{ stock }}</span>
 			</span>
 		</button>
 		<NcButton
@@ -50,6 +51,8 @@ defineProps<{
 	/** Picture chosen for this name */
 	chosen?: string
 	dish?: string
+	/** What is still at home */
+	stock?: string
 	tile: boolean
 }>()
 const emit = defineEmits<{ tick: [], edit: [] }>()
@@ -113,6 +116,11 @@ const emit = defineEmits<{ tick: [], edit: [] }>()
 }
 
 .item__dish {
+	font-size: var(--font-size-small, 13px);
+}
+
+.item__stock {
+	display: block;
 	font-size: var(--font-size-small, 13px);
 }
 

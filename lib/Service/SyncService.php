@@ -24,12 +24,21 @@ use OCP\IL10N;
  * @psalm-type MahlzeitCategory = array{id: string, name: string, position: float, deleted: bool}
  * @psalm-type MahlzeitDish = array{id: string, day: string, position: float, title: string, ingredients: string, servings: int, scaling: string, url: string, leftoversOf: string, deleted: bool}
  * @psalm-type MahlzeitShop = array{id: string, name: string, order: list<string>, off: list<string>, deleted: bool}
- * @psalm-type MahlzeitSync = array{household: string, revision: int, reset: bool, items: list<MahlzeitItem>, categories: list<MahlzeitCategory>, dishes: list<MahlzeitDish>, shops: list<MahlzeitShop>}
+ * @psalm-type MahlzeitPlace = array{id: string, name: string, position: float, deleted: bool}
+ * @psalm-type MahlzeitProduct = array{id: string, name: string, categoryId: string, placeId: string, minimum: int, deleted: bool}
+ * @psalm-type MahlzeitBarcode = array{id: string, productId: string, deleted: bool}
+ * @psalm-type MahlzeitStock = array{id: string, productId: string, placeId: string, count: int, level: int, deleted: bool}
+ * @psalm-type MahlzeitSetting = array{id: string, value: string, deleted: bool}
+ * @psalm-type MahlzeitSync = array{household: string, revision: int, reset: bool, items: list<MahlzeitItem>, categories: list<MahlzeitCategory>, dishes: list<MahlzeitDish>, shops: list<MahlzeitShop>, places: list<MahlzeitPlace>, products: list<MahlzeitProduct>, barcodes: list<MahlzeitBarcode>, stock: list<MahlzeitStock>, settings: list<MahlzeitSetting>}
  */
 class SyncService {
 	use TTransactional;
 
-	private const array TABLES = ['item' => 'mahlzeit_items', 'category' => 'mahlzeit_categories', 'dish' => 'mahlzeit_dishes', 'shop' => 'mahlzeit_shops'];
+	private const array TABLES = ['item' => 'mahlzeit_items', 'category' => 'mahlzeit_categories', 'dish' => 'mahlzeit_dishes', 'shop' => 'mahlzeit_shops',
+		'place' => 'mahlzeit_places', 'product' => 'mahlzeit_products', 'barcode' => 'mahlzeit_barcodes', 'stock' => 'mahlzeit_stock', 'setting' => 'mahlzeit_settings'];
+
+	/** Without these there is nothing to save yet, everything else needs a name */
+	private const array REQUIRED = ['mahlzeit_barcodes' => ['product_id'], 'mahlzeit_stock' => ['product_id', 'place_id'], 'mahlzeit_settings' => ['setting_value']];
 	private const string ID = '/^[A-Za-z0-9-]{1,36}$/D';
 
 	/** Also in src/DishSidebar.vue */
@@ -43,6 +52,9 @@ class SyncService {
 
 	/** Also in src/servings.ts */
 	private const int MAX_SCALING = 12000;
+
+	/** Also in src/pantry.ts */
+	private const int MAX_PACKS = 999;
 
 	public function __construct(
 		private HouseholdRepository $repository,
@@ -63,7 +75,8 @@ class SyncService {
 		$id = $this->getHousehold($userId);
 		if ($household !== null && $household !== (string)$id) {
 			// The device does not know yet that this account has joined or left a household. Items and
-			// dishes keep their ids when somebody joins, so they still fit. Categories and shops belong to the household.
+			// dishes keep their ids when somebody joins, so they still fit. Everything else belongs to the household,
+			// and products and places can have become one with those of the others.
 			$since = 0;
 			$changes = array_filter($changes, static fn (mixed $change): bool => is_array($change) && in_array($change['type'] ?? null, ['item', 'dish'], true));
 		}
@@ -82,14 +95,21 @@ class SyncService {
 		if ($since < 0 || $since > $revision) {
 			$since = 0;
 		}
+		// Most requests only ask if there is something new
+		$newer = fn (string $type): array => $since === $revision ? [] : $this->repository->findNewer(self::TABLES[$type], $id, $since);
 		return [
 			'household' => (string)$id,
 			'revision' => $revision,
 			'reset' => $since === 0,
-			'items' => array_map($this->formatItem(...), $this->repository->findNewer('mahlzeit_items', $id, $since)),
-			'categories' => array_map($this->formatCategory(...), $this->repository->findNewer('mahlzeit_categories', $id, $since)),
-			'dishes' => array_map($this->formatDish(...), $this->repository->findNewer('mahlzeit_dishes', $id, $since)),
-			'shops' => array_map($this->formatShop(...), $this->repository->findNewer('mahlzeit_shops', $id, $since)),
+			'items' => array_map($this->formatItem(...), $newer('item')),
+			'categories' => array_map($this->formatCategory(...), $newer('category')),
+			'dishes' => array_map($this->formatDish(...), $newer('dish')),
+			'shops' => array_map($this->formatShop(...), $newer('shop')),
+			'places' => array_map($this->formatCategory(...), $newer('place')),
+			'products' => array_map($this->formatProduct(...), $newer('product')),
+			'barcodes' => array_map($this->formatBarcode(...), $newer('barcode')),
+			'stock' => array_map($this->formatStock(...), $newer('stock')),
+			'settings' => array_map($this->formatSetting(...), $newer('setting')),
 		];
 	}
 
@@ -100,21 +120,15 @@ class SyncService {
 
 	/** Items keep their ids: changes still waiting on a device of the joining account fit afterwards */
 	public function copyOpenItems(int $from, int $to, int $revision): void {
-		$key = static fn (string $name): string => mb_strtolower($name);
-		$names = array_column($this->repository->findNewer('mahlzeit_categories', $from, 0), 'name', 'id');
-		$target = array_filter($this->repository->findNewer('mahlzeit_categories', $to, 0), static fn (array $row): bool => $row['deleted_at'] === null);
-		$ids = array_column($target, 'id', 'id');
-		$idsByName = array_combine(array_map($key, array_column($target, 'name')), array_column($target, 'id'));
-
+		$categories = $this->matchNames('mahlzeit_categories', $from, $to);
 		foreach ($this->repository->findNewer('mahlzeit_items', $from, 0) as $item) {
 			if ($item['deleted_at'] !== null || (bool)$item['done'] || $this->repository->exists('mahlzeit_items', $to, (string)$item['id'])) {
 				continue;
 			}
-			$category = (string)$item['category_id'];
 			$this->repository->insert('mahlzeit_items', $to, (string)$item['id'], [
 				'name' => (string)$item['name'],
 				'amount' => (string)$item['amount'],
-				'category_id' => (string)($ids[$category] ?? $idsByName[$key((string)($names[$category] ?? ''))] ?? ''),
+				'category_id' => $categories[(string)$item['category_id']] ?? '',
 				'dish_id' => (string)$item['dish_id'],
 				'picture' => (string)$item['picture'],
 				'done' => false,
@@ -150,6 +164,124 @@ class SyncService {
 				'leftovers_of' => (string)$dish['leftovers_of'],
 				'revision' => $revision,
 			]);
+		}
+	}
+
+	/**
+	 * Places and products with the same name become one. Its packs are added up, this happens once and not in the sync.
+	 */
+	public function copyPantry(int $from, int $to, int $revision): void {
+		$categories = $this->matchNames('mahlzeit_categories', $from, $to);
+		$places = $this->matchNames('mahlzeit_places', $from, $to);
+		$products = $this->matchNames('mahlzeit_products', $from, $to);
+
+		// Another phone can have put something in a place that was removed
+		$live = array_column($this->findLive('mahlzeit_products', $from), 'id', 'id');
+		$used = [];
+		foreach ($this->findLive('mahlzeit_stock', $from) as $row) {
+			if (isset($live[$row['product_id']]) && ((int)$row['pack_count'] > 0 || (int)$row['stock_level'] > 0)) {
+				$used[$row['place_id']] = true;
+			}
+		}
+		foreach ($this->repository->findNewer('mahlzeit_places', $from, 0) as $place) {
+			$id = (string)$place['id'];
+			if (!isset($places[$id]) && ($place['deleted_at'] === null || isset($used[$id]))) {
+				$places[$id] = $id;
+				$this->save('mahlzeit_places', $to, $id, ['name' => (string)$place['name'], 'position' => (float)$place['position'], 'deleted_at' => null, 'revision' => $revision]);
+			}
+		}
+		foreach ($this->findLive('mahlzeit_products', $from) as $product) {
+			$id = (string)$product['id'];
+			if (!isset($products[$id])) {
+				$products[$id] = $id;
+				$this->save('mahlzeit_products', $to, $id, [
+					'name' => (string)$product['name'],
+					'category_id' => $categories[(string)$product['category_id']] ?? '',
+					'place_id' => $places[(string)$product['place_id']] ?? '',
+					'minimum' => (int)$product['minimum'],
+					'deleted_at' => null,
+					'revision' => $revision,
+				]);
+			}
+		}
+		$known = array_column($this->findLive('mahlzeit_barcodes', $to), 'id', 'id');
+		foreach ($this->findLive('mahlzeit_barcodes', $from) as $barcode) {
+			$product = $products[(string)$barcode['product_id']] ?? null;
+			if ($product !== null && !isset($known[$barcode['id']])) {
+				$this->save('mahlzeit_barcodes', $to, (string)$barcode['id'], ['product_id' => $product, 'deleted_at' => null, 'revision' => $revision]);
+			}
+		}
+		$stock = [];
+		foreach ($this->findLive('mahlzeit_stock', $to) as $row) {
+			$stock[$row['product_id'] . ' ' . $row['place_id']] = $row;
+		}
+		foreach ($this->findLive('mahlzeit_stock', $from) as $row) {
+			$product = $products[(string)$row['product_id']] ?? null;
+			$place = $places[(string)$row['place_id']] ?? null;
+			if ($product === null || $place === null) {
+				continue;
+			}
+			$there = $stock[$product . ' ' . $place] ?? null;
+			$id = (string)($there ?? $row)['id'];
+			$values = [
+				'product_id' => $product,
+				'place_id' => $place,
+				'pack_count' => min(self::MAX_PACKS, (int)$row['pack_count'] + (int)($there['pack_count'] ?? 0)),
+				'stock_level' => max((int)$row['stock_level'], (int)($there['stock_level'] ?? 0)),
+				'deleted_at' => null,
+				'revision' => $revision,
+			];
+			$this->save('mahlzeit_stock', $to, $id, $values);
+			// Two products or places can have become the same one
+			$stock[$product . ' ' . $place] = ['id' => $id] + $values;
+		}
+		// Who had a pantry goes on counting the same way
+		if (!$this->repository->exists('mahlzeit_settings', $to, 'pantry')) {
+			foreach ($this->findLive('mahlzeit_settings', $from) as $setting) {
+				$this->save('mahlzeit_settings', $to, (string)$setting['id'], ['setting_value' => (string)$setting['setting_value'], 'deleted_at' => null, 'revision' => $revision]);
+			}
+		}
+	}
+
+	/**
+	 * @param 'mahlzeit_categories'|'mahlzeit_places'|'mahlzeit_products' $table
+	 * @return array<array-key, string> ids of one household => ids of the other one, by id or else by name
+	 */
+	private function matchNames(string $table, int $from, int $to): array {
+		$target = $this->findLive($table, $to);
+		$ids = array_column($target, 'id', 'id');
+		$idsByName = [];
+		foreach ($target as $row) {
+			$idsByName[mb_strtolower((string)$row['name'])] = $row['id'];
+		}
+		$matches = [];
+		// Something can still be in a removed category or place. Removed products must not come back.
+		foreach ($table === 'mahlzeit_products' ? $this->findLive($table, $from) : $this->repository->findNewer($table, $from, 0) as $row) {
+			$match = $ids[$row['id']] ?? $idsByName[mb_strtolower((string)$row['name'])] ?? null;
+			if ($match !== null) {
+				$matches[(string)$row['id']] = (string)$match;
+			}
+		}
+		return $matches;
+	}
+
+	/**
+	 * @param value-of<self::TABLES> $table
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function findLive(string $table, int $household): array {
+		return array_filter($this->repository->findNewer($table, $household, 0), static fn (array $row): bool => $row['deleted_at'] === null);
+	}
+
+	/**
+	 * @param value-of<self::TABLES> $table
+	 * @param array<string, string|bool|float|int|null> $values
+	 */
+	private function save(string $table, int $household, string $id, array $values): void {
+		if ($this->repository->exists($table, $household, $id)) {
+			$this->repository->update($table, $household, $id, $values);
+		} else {
+			$this->repository->insert($table, $household, $id, $values);
 		}
 	}
 
@@ -210,6 +342,11 @@ class SyncService {
 			'mahlzeit_categories' => $this->categoryValues($fields),
 			'mahlzeit_dishes' => $this->dishValues($fields),
 			'mahlzeit_shops' => $this->shopValues($fields),
+			'mahlzeit_places' => $this->categoryValues($fields),
+			'mahlzeit_products' => $this->productValues($fields),
+			'mahlzeit_barcodes' => $this->ids($fields, ['productId' => 'product_id']),
+			'mahlzeit_stock' => $this->stockValues($fields),
+			'mahlzeit_settings' => is_string($fields['value'] ?? null) ? ['setting_value' => mb_substr($fields['value'], 0, 64)] : [],
 		};
 		if (is_bool($fields['deleted'] ?? null)) {
 			$values['deleted_at'] = $fields['deleted'] ? $this->time->getTime() : null;
@@ -226,8 +363,8 @@ class SyncService {
 			}
 		} elseif ($table === 'mahlzeit_dishes') {
 			$this->insertDish($household, $change['id'], $values, $fields);
-		} elseif (isset($values['name'])) {
-			if ($table === 'mahlzeit_items') {
+		} elseif (array_diff(self::REQUIRED[$table] ?? ['name'], array_keys($values)) === []) {
+			if ($change['type'] === 'item') {
 				$createdAt = $fields['createdAt'] ?? null;
 				$values['created_at'] = is_int($createdAt) && $createdAt > 0 ? $createdAt : $this->time->getTime() * 1000;
 			}
@@ -343,6 +480,46 @@ class SyncService {
 		return $values;
 	}
 
+	/** @return array<string, string|bool|float|int|null> */
+	private function productValues(array $fields): array {
+		$values = $this->name($fields, 255) + $this->ids($fields, ['placeId' => 'place_id']);
+		if (is_string($fields['categoryId'] ?? null)) {
+			$values['category_id'] = mb_substr($fields['categoryId'], 0, 36);
+		}
+		$minimum = $fields['minimum'] ?? null;
+		if (is_int($minimum) && $minimum >= 1 && $minimum <= self::MAX_PACKS) {
+			$values['minimum'] = $minimum;
+		}
+		return $values;
+	}
+
+	/** @return array<string, string|bool|float|int|null> */
+	private function stockValues(array $fields): array {
+		$values = $this->ids($fields, ['productId' => 'product_id', 'placeId' => 'place_id']);
+		foreach (['count' => ['pack_count', self::MAX_PACKS], 'level' => ['stock_level', 2]] as $field => [$column, $max]) {
+			$value = $fields[$field] ?? null;
+			if (is_int($value) && $value >= 0 && $value <= $max) {
+				$values[$column] = $value;
+			}
+		}
+		return $values;
+	}
+
+	/**
+	 * @param array<string, string> $columns field => column
+	 * @return array<string, string>
+	 */
+	private function ids(array $fields, array $columns): array {
+		$values = [];
+		foreach ($columns as $field => $column) {
+			$id = $fields[$field] ?? null;
+			if (is_string($id) && preg_match(self::ID, $id) === 1) {
+				$values[$column] = $id;
+			}
+		}
+		return $values;
+	}
+
 	/** @return array<string, float> */
 	private function position(array $fields): array {
 		$position = $fields['position'] ?? null;
@@ -405,6 +582,48 @@ class SyncService {
 			'name' => (string)$row['name'],
 			'order' => $ids($row['category_order']),
 			'off' => $ids($row['categories_off']),
+			'deleted' => $row['deleted_at'] !== null,
+		];
+	}
+
+	/** @return MahlzeitProduct */
+	private function formatProduct(array $row): array {
+		return [
+			'id' => (string)$row['id'],
+			'name' => (string)$row['name'],
+			'categoryId' => (string)$row['category_id'],
+			'placeId' => (string)$row['place_id'],
+			'minimum' => (int)$row['minimum'],
+			'deleted' => $row['deleted_at'] !== null,
+		];
+	}
+
+	/** @return MahlzeitBarcode */
+	private function formatBarcode(array $row): array {
+		return [
+			'id' => (string)$row['id'],
+			'productId' => (string)$row['product_id'],
+			'deleted' => $row['deleted_at'] !== null,
+		];
+	}
+
+	/** @return MahlzeitStock */
+	private function formatStock(array $row): array {
+		return [
+			'id' => (string)$row['id'],
+			'productId' => (string)$row['product_id'],
+			'placeId' => (string)$row['place_id'],
+			'count' => (int)$row['pack_count'],
+			'level' => (int)$row['stock_level'],
+			'deleted' => $row['deleted_at'] !== null,
+		];
+	}
+
+	/** @return MahlzeitSetting */
+	private function formatSetting(array $row): array {
+		return [
+			'id' => (string)$row['id'],
+			'value' => (string)$row['setting_value'],
 			'deleted' => $row['deleted_at'] !== null,
 		];
 	}

@@ -55,22 +55,79 @@ export interface Shop {
 	deleted: boolean
 }
 
+/** Where things are kept */
+export interface Place {
+	id: string
+	name: string
+	position: number
+	deleted: boolean
+}
+
+export interface Product {
+	id: string
+	name: string
+	categoryId: string
+	/** Where it was put last */
+	placeId: string
+	/** With fewer packs it goes on the list, if the household wants that */
+	minimum: number
+	deleted: boolean
+}
+
+/** The id is the number below the bars */
+export interface Barcode {
+	id: string
+	productId: string
+	deleted: boolean
+}
+
+/** One product in one place. Both numbers are saved, so a household can change how it counts. */
+export interface Stock {
+	id: string
+	productId: string
+	placeId: string
+	count: number
+	/** 0 empty, 1 low, 2 there */
+	level: number
+	deleted: boolean
+}
+
+/** The ids are in src/pantry.ts */
+export interface Setting {
+	id: string
+	value: string
+	deleted: boolean
+}
+
 export type Change = { type: 'item', id: string, fields: Partial<Omit<Item, 'id'>> }
 	| { type: 'category', id: string, fields: Partial<Omit<Category, 'id'>> }
 	| { type: 'dish', id: string, fields: Partial<Omit<Dish, 'id'>> }
 	| { type: 'shop', id: string, fields: Partial<Omit<Shop, 'id'>> }
+	| { type: 'place', id: string, fields: Partial<Omit<Place, 'id'>> }
+	| { type: 'product', id: string, fields: Partial<Omit<Product, 'id'>> }
+	| { type: 'barcode', id: string, fields: Partial<Omit<Barcode, 'id'>> }
+	| { type: 'stock', id: string, fields: Partial<Omit<Stock, 'id'>> }
+	| { type: 'setting', id: string, fields: Partial<Omit<Setting, 'id'>> }
 
 /** A change waiting to be sent. Keys rise with time, so they also keep the order. */
 export type Queued = Change & { key: number }
 
 /** What the server has confirmed */
-export interface Base {
+export interface Base extends Tables {
 	household: string | null
 	revision: number
+}
+
+export interface Tables {
 	items: Record<string, Item>
 	categories: Record<string, Category>
 	dishes: Record<string, Dish>
 	shops: Record<string, Shop>
+	places: Record<string, Place>
+	products: Record<string, Product>
+	barcodes: Record<string, Barcode>
+	stock: Record<string, Stock>
+	settings: Record<string, Setting>
 }
 
 export interface SyncResponse {
@@ -84,4 +141,10 @@ export interface SyncResponse {
 	dishes?: Dish[]
 	/** Missing when the server still has a version without shops */
 	shops?: Shop[]
+	/** These are missing when the server still has a version without the pantry */
+	places?: Place[]
+	products?: Product[]
+	barcodes?: Barcode[]
+	stock?: Stock[]
+	settings?: Setting[]
 }

@@ -177,6 +177,70 @@ class HouseholdServiceTest extends TestCase {
 		$this->assertSame(['Drogerie'], array_column($result['shops'], 'name'));
 	}
 
+	public function testPantriesBecomeOne(): void {
+		$change = static fn (string $type, string $id, array $fields): array => ['type' => $type, 'id' => $id, 'fields' => $fields];
+		$stock = static fn (string $id, string $product, string $place, int $count): array => $change('stock', $id, ['productId' => $product, 'placeId' => $place, 'count' => $count, 'level' => 2]);
+		$this->send(
+			'anna',
+			$change('place', 'kitchen', ['name' => 'Küche']),
+			$change('place', 'shelf', ['name' => 'Regal']),
+			$change('product', 'rice', ['name' => 'Reis']),
+			$stock('s1', 'rice', 'shelf', 2),
+		);
+		$this->send(
+			'ben',
+			$change('setting', 'pantry', ['value' => 'on']),
+			$change('place', 'kitchen', ['name' => 'Kitchen']),
+			$change('place', 'other', ['name' => 'regal']),
+			$change('place', 'third', ['name' => 'REGAL']),
+			$change('place', 'garage', ['name' => 'Garage']),
+			$change('place', 'garage', ['deleted' => true]),
+			$change('place', 'attic', ['name' => 'Dachboden']),
+			$change('place', 'attic', ['deleted' => true]),
+			$change('setting', 'stock', ['value' => 'level']),
+			$change('product', 'reis', ['name' => 'REIS']),
+			$change('product', 'milk', ['name' => 'Milch', 'categoryId' => 'dairy', 'placeId' => 'other']),
+			$change('product', 'gone', ['name' => 'Alt']),
+			$change('product', 'gone', ['deleted' => true]),
+			$change('barcode', '40099996', ['productId' => 'reis']),
+			$change('barcode', '4062139009954', ['productId' => 'gone']),
+			$change('product', 'removed', ['name' => 'Reis']),
+			$change('product', 'removed', ['deleted' => true]),
+			$stock('s2', 'reis', 'other', 3),
+			$stock('s6', 'reis', 'third', 4),
+			$stock('s7', 'removed', 'other', 9),
+			$stock('s3', 'milk', 'kitchen', 1),
+			$stock('s4', 'milk', 'garage', 4),
+			$stock('s5', 'gone', 'garage', 4),
+		);
+		$this->join('anna', 'ben');
+
+		$result = $this->send('anna');
+		$this->assertSame([false, false, false], array_column($result['places'], 'deleted'));
+		$names = array_column($result['places'], 'name', 'id');
+		ksort($names);
+		$this->assertSame(['garage' => 'Garage', 'kitchen' => 'Küche', 'shelf' => 'Regal'], $names);
+		$products = array_column($result['products'], null, 'id');
+		$this->assertEqualsCanonicalizing(['rice', 'milk'], array_keys($products));
+		$this->assertSame(['dairy', 'shelf'], [$products['milk']['categoryId'], $products['milk']['placeId']]);
+		$this->assertSame([['id' => '40099996', 'productId' => 'rice', 'deleted' => false]], $result['barcodes']);
+		$counts = [];
+		foreach ($result['stock'] as $row) {
+			$counts[$row['productId'] . ' ' . $row['placeId']] = $row['count'];
+		}
+		ksort($counts);
+		$this->assertSame(['milk garage' => 4, 'milk kitchen' => 1, 'rice shelf' => 9], $counts);
+		$this->assertSame(['pantry' => 'on', 'stock' => 'level'], array_column($result['settings'], 'value', 'id'));
+	}
+
+	public function testThoseWhoHadAPantryKeepTheirSettings(): void {
+		$setting = static fn (string $id, string $value): array => ['type' => 'setting', 'id' => $id, 'fields' => ['value' => $value]];
+		$this->send('anna', $setting('pantry', 'on'));
+		$this->send('ben', $setting('pantry', 'on'), $setting('stock', 'level'));
+		$this->join('anna', 'ben');
+		$this->assertSame(['pantry' => 'on'], array_column($this->send('anna')['settings'], 'value', 'id'));
+	}
+
 	public function testOnlyTheInvitedAccountCanAccept(): void {
 		$this->invite('anna', 'ben');
 		$id = $this->service->get($this->id('ben'))['invitations'][0]['id'];

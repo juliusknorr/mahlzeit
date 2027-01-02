@@ -33,9 +33,9 @@ test('two people share a list', async ({ browser }) => {
 	const anna = await open(browser, 'anna')
 	await add(anna, '2 Brote')
 
-	await ben.getByRole('button', { name: 'Share' }).click()
+	await ben.getByRole('button', { name: 'Household' }).click()
 	// The sidebar moves the focus to its title when it opens
-	await expect(ben.getByRole('heading', { name: 'Share' })).toBeFocused()
+	await expect(ben.getByRole('heading', { name: 'Household' })).toBeFocused()
 	await ben.getByLabel('Invite an account').fill('anna')
 	await ben.getByRole('option', { name: /anna/ }).click()
 	await expect(ben.getByRole('list', { name: 'Members' })).toContainText('Invited')
@@ -58,7 +58,7 @@ test('two people share a list', async ({ browser }) => {
 	}).toPass()
 
 	// Anna leaves again
-	await anna.getByRole('button', { name: 'Teilen' }).click()
+	await anna.getByRole('button', { name: 'Haushalt' }).click()
 	await expect(anna.getByRole('list', { name: 'Mitglieder' })).toContainText('ben')
 	await anna.getByRole('button', { name: 'Nicht mehr teilen' }).click()
 	await anna.getByRole('button', { name: 'Liste verlassen' }).click()
@@ -76,7 +76,7 @@ test('an invitation can be declined and taken back', async ({ browser }) => {
 
 	await api(browser, 'ben', 'POST', 'household/invited', { userId: 'anna' })
 	const ben = await open(browser, 'ben')
-	await ben.getByRole('button', { name: 'Share' }).click()
+	await ben.getByRole('button', { name: 'Household' }).click()
 	await ben.getByRole('button', { name: 'Take back the invitation for anna' }).click()
 	await expect(ben.getByText('Invited')).toHaveCount(0)
 	await comeBack(anna)

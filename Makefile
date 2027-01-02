@@ -13,7 +13,7 @@ package:
 	mkdir -p build/src build/mahlzeit
 	git archive HEAD | tar -x -C build/src
 	cd build/src && npm ci --ignore-scripts && npm run build
-	cd build/src && cp -R appinfo css img js l10n lib resources templates CHANGELOG.md LICENSE README.md ../mahlzeit/
+	cd build/src && cp -R appinfo css dist img js l10n lib resources templates CHANGELOG.md LICENSE README.md ../mahlzeit/
 	rm -f build/mahlzeit/js/*.map
 	COPYFILE_DISABLE=1 tar -czf $(package) -C build mahlzeit
 	@echo $(package)

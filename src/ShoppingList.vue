@@ -27,8 +27,8 @@
 				</NcButton>
 				<NcButton
 					variant="tertiary"
-					:aria-label="t('mahlzeit', 'Share')"
-					:title="t('mahlzeit', 'Share')"
+					:aria-label="t('mahlzeit', 'Household')"
+					:title="t('mahlzeit', 'Household')"
 					@click="emit('open', 'share')">
 					<template #icon>
 						<NcIconSvgWrapper :path="shared ? mdiAccountMultiple : mdiAccountPlusOutline" />
@@ -53,6 +53,7 @@
 					:item="item"
 					:chosen="pictures.get(item.name.toLowerCase())"
 					:dish="dishTitle(item)"
+					:stock="pantry.describeStock(item.name)"
 					:tile="view === 'tiles'"
 					@tick="tick(item, true)"
 					@edit="emit('open', item.id)" />
@@ -71,9 +72,14 @@
 		<section v-if="done.length">
 			<div class="list__head">
 				<h3>{{ t('mahlzeit', 'In the trolley ({count})', { count: done.length }) }}</h3>
-				<NcButton variant="tertiary" @click="clear">
-					{{ t('mahlzeit', 'Clear') }}
-				</NcButton>
+				<div class="list__actions">
+					<NcButton v-if="pantry.on.value" @click="emit('open', 'unpack')">
+						{{ t('mahlzeit', 'Put away') }}
+					</NcButton>
+					<NcButton variant="tertiary" @click="clear">
+						{{ t('mahlzeit', 'Clear') }}
+					</NcButton>
+				</div>
 			</div>
 			<ul>
 				<ListItem
@@ -89,6 +95,7 @@
 </template>
 
 <script setup lang="ts">
+import type { Pantry } from './pantry.ts'
 import type { Shops } from './shops.ts'
 import type { Store } from './store.ts'
 import type { Item } from './types.ts'
@@ -106,8 +113,8 @@ import { categoryIcon } from './icons.ts'
 import { chosenPictures } from './pictures.ts'
 import { useChoice } from './view.ts'
 
-const props = defineProps<{ store: Store, shops: Shops, shared: boolean }>()
-/** Id of an item, "order" or "share" */
+const props = defineProps<{ store: Store, shops: Shops, pantry: Pantry, shared: boolean }>()
+/** Id of an item, "order", "share" or "unpack" */
 const emit = defineEmits<{ open: [id: string] }>()
 
 const view = useChoice('view', ['list', 'tiles'])

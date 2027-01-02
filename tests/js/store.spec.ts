@@ -8,7 +8,7 @@ import type { Change, Dish, Shop, SyncResponse } from '../../src/types.ts'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { memoryDatabase, openDatabase } from '../../src/db.ts'
-import { createStore } from '../../src/store.ts'
+import { createStore, TABLES } from '../../src/store.ts'
 
 type Row = Record<string, unknown> & { id: string, revision: number }
 
@@ -16,7 +16,7 @@ type Row = Record<string, unknown> & { id: string, revision: number }
 class FakeServer {
 	household = '1'
 	revision = 1
-	rows = { item: new Map<string, Row>(), category: new Map<string, Row>(), dish: new Map<string, Row>(), shop: new Map<string, Row>() }
+	rows = Object.fromEntries(Object.keys(TABLES).map((type) => [type, new Map<string, Row>()])) as Record<Change['type'], Map<string, Row>>
 	/** Types an older version does not know */
 	skips: Change['type'][] = []
 	requests: number[] = []
@@ -42,14 +42,14 @@ class FakeServer {
 			if (this.skips.includes(type)) {
 				continue
 			}
-			const empty = type === 'shop' ? { name: '', order: [], off: [], deleted: false } : type === 'dish' ? { day: '', position: 0, title: '', ingredients: '', leftoversOf: '', deleted: false } : type === 'item' ? { name: '', amount: '', categoryId: '', done: false, createdAt: 0, deleted: false } : { name: '', position: 0, deleted: false }
+			const empty = type === 'shop' ? { name: '', order: [], off: [], deleted: false } : type === 'dish' ? { day: '', position: 0, title: '', ingredients: '', leftoversOf: '', deleted: false } : type === 'item' ? { name: '', amount: '', categoryId: '', done: false, createdAt: 0, deleted: false } : type === 'category' ? { name: '', position: 0, deleted: false } : { deleted: false }
 			this.rows[type].set(id, { ...empty, ...this.rows[type].get(id), ...fields, id, revision: this.revision })
 		}
 		if (failure?.when === 'after') {
 			throw failure.error
 		}
 		const newer = (type: Change['type']) => [...this.rows[type].values()].filter(({ revision }) => revision > since)
-		return { household: this.household, revision: this.revision, reset: since === 0, items: newer('item'), categories: newer('category'), ...(this.skips.includes('dish') ? {} : { dishes: newer('dish') }), ...(this.skips.includes('shop') ? {} : { shops: newer('shop') }) } as unknown as SyncResponse
+		return { household: this.household, revision: this.revision, reset: since === 0, ...Object.fromEntries((Object.keys(TABLES) as Change['type'][]).filter((type) => !this.skips.includes(type)).map((type) => [TABLES[type], newer(type)])) } as unknown as SyncResponse
 	}
 }
 
@@ -236,6 +236,19 @@ describe('store', () => {
 		})
 	})
 
+	it('keeps the pantry waiting while the server has the previous version', async () => {
+		const store = device()
+		server.skips = ['place', 'product', 'barcode', 'stock', 'setting']
+		await store.change(add('milk'), { type: 'product', id: 'rice', fields: { name: 'rice' } }, { type: 'stock', id: 'rice-1', fields: { productId: 'rice', placeId: 'kitchen', count: 2 } })
+		expect(store.status.value).toBe('ok')
+		expect(store.pending.value).toBe(2)
+		expect(store.view.value.stock['rice-1']).toMatchObject({ count: 2, level: 0 })
+		server.skips = []
+		await store.sync()
+		expect(store.pending.value).toBe(0)
+		expect(server.rows.stock.size).toBe(1)
+	})
+
 	describe('on the device', () => {
 		beforeEach(() => {
 			globalThis.indexedDB = new IDBFactory()
@@ -264,7 +277,7 @@ describe('store', () => {
 			expect(names(other)).toEqual([])
 		})
 
-		it.each([[['shops']], [['dishes', 'shops']]])('fetches the %s that an earlier version has skipped', async (skipped) => {
+		it.each([[['stock', 'settings']], [['shops']], [['dishes', 'shops']]])('fetches the %s that an earlier version has skipped', async (skipped) => {
 			const db = await openDatabase('anna')
 			await device(db).change(add('milk'), { type: 'dish', id: 'pizza', fields: { day: '2027-01-01', title: 'pizza' } }, { type: 'shop', id: 'drugstore', fields: { name: 'drugstore' } })
 			const { base } = await db.load()

@@ -70,6 +70,12 @@ describe('service worker', () => {
 		expect(await answer).toBe('saved page')
 	})
 
+	it('has the scanner without a connection', async () => {
+		const url = 'https://cloud.example/apps/mahlzeit/dist/reader.wasm'
+		const open = startWorker({ ...saved, [url]: 'saved scanner' }, () => Promise.reject(new TypeError('Failed to fetch')))
+		expect(await text(open(url, { mode: 'cors' }))).toBe('saved scanner')
+	})
+
 	it('leaves everything else alone', () => {
 		const open = startWorker(saved, async () => new Response(''))
 		expect(open('https://cloud.example/ocs/v2.php/apps/mahlzeit/api/v1/sync', { method: 'POST' })).toBeUndefined()
