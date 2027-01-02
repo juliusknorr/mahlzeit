@@ -1,5 +1,5 @@
 <!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
-<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <path fill="#153c92" d="M18 9L29 5L39 16V23Q53 28 51 42L48 57Q47 61 42 61H20Q13 61 14 54L16 35Q17 28 26 23V18Z"/>
 <path fill="#2668ce" d="M18 9L26 7L34 17V25Q47 30 43 47L41 58H19Q13 58 16 48L17 34Q18 28 26 23V18Z"/>

@@ -1,5 +1,5 @@
 <!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
-<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <path fill="#457831" d="M31 59Q2 54 3 19L30 36L59 14Q65 55 31 59"/>
 <ellipse fill="#e4d7b3" cx="16" cy="30" rx="11" ry="11"/>
