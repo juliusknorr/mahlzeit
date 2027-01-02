@@ -228,5 +228,36 @@ OC.L10N.register("mahlzeit", {
 	"Freezer": "Gefrierschrank",
 	"{count} left: {places}": "Noch {count}: {places}",
 	"{name} removed from the pantry": "{name} aus dem Vorrat entfernt",
-	"Show all {count}": "Alle {count} anzeigen"
+	"Show all {count}": "Alle {count} anzeigen",
+	"Stocktaking": "Inventur",
+	"Count with the scanner": "Mit dem Scanner zählen",
+	"Back to stocktaking": "Zurück zur Inventur",
+	"Place": "Lagerort",
+	"Tap \"?\" if the number is right.": "Auf „?“ tippen, wenn die Zahl stimmt.",
+	"Something else is here": "Hier ist noch etwas",
+	"Continue": "Weiter",
+	"Start again": "Von vorn beginnen",
+	"_%n product was not counted_::_%n products were not counted_": [
+		"%n Produkt nicht gezählt",
+		"%n Produkte nicht gezählt"
+	],
+	"Leave as it was": "Unverändert lassen",
+	"Is not there any more": "Ist nicht mehr da",
+	"Changes": "Änderungen",
+	"None": "Keine",
+	"Put what is missing on the shopping list": "Was fehlt, auf die Einkaufsliste setzen",
+	"Back": "Zurück",
+	"Counted": "Gezählt",
+	"Should be: {amount}": "Laut Vorrat: {amount}",
+	"{count} {name} is right": "{name}: {count} stimmt",
+	"{name}: {count} counted": "{name}: {count} gezählt",
+	"Everything was right": "Alles hat gestimmt",
+	"_%n product corrected_::_%n products corrected_": [
+		"%n Produkt berichtigt",
+		"%n Produkte berichtigt"
+	],
+	"The stock is changed in the last step. Until then the numbers stay on this device.": "Der Bestand ändert sich erst beim letzten Schritt. Bis dahin bleiben die Zahlen auf diesem Gerät.",
+	"Has changed since it was counted": "Hat sich seit dem Zählen geändert",
+	"The stock has changed, the count starts again": "Der Bestand hat sich geändert, die Zählung beginnt neu",
+	"The stock has changed since these were counted, they stay as they are: {names}": "Hier hat sich der Bestand seit dem Zählen geändert, er bleibt unverändert: {names}"
 }, "nplurals=2; plural=(n != 1);");

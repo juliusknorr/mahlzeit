@@ -132,6 +132,20 @@
 			:pantry="pantry"
 			:start="selected === 'scan-buy' ? 'buy' : 'empty'"
 			@close="selected = ''" />
+		<StocktakingSidebar
+			v-else-if="selected === 'stocktaking'"
+			v-model:place="stocktakingPlace"
+			:pantry="pantry"
+			@scan="selected = 'scan-count'"
+			@close="selected = ''" />
+		<ScanSidebar
+			v-else-if="selected === 'scan-count'"
+			:key="selected"
+			:store="store"
+			:pantry="pantry"
+			start="count"
+			:countIn="stocktakingPlace"
+			@close="selected = 'stocktaking'" />
 		<OrderSidebar
 			v-else-if="selected === 'order'"
 			:store="store"
@@ -162,6 +176,7 @@ import ProductSidebar from './ProductSidebar.vue'
 import ScanSidebar from './ScanSidebar.vue'
 import ShareSidebar from './ShareSidebar.vue'
 import ShoppingList from './ShoppingList.vue'
+import StocktakingSidebar from './StocktakingSidebar.vue'
 import UnpackSidebar from './UnpackSidebar.vue'
 import WeekPlan from './WeekPlan.vue'
 import { createId } from './id.ts'
@@ -169,7 +184,7 @@ import { usePantry } from './pantry.ts'
 import { setSearch } from './share.ts'
 import { useShops } from './shops.ts'
 import { toRecipe } from './suggestions.ts'
-import { useChoice } from './view.ts'
+import { useChoice, useRemembered } from './view.ts'
 import { addDays, lastPosition, nextFreeDay, toDay } from './week.ts'
 
 const props = defineProps<{ store: Store, household: HouseholdStore, share?: Share }>()
@@ -183,6 +198,8 @@ const tab = computed({
 })
 // It is about what was done there
 watch(tab, pantry.forgetMessage)
+/** The scanner counts in the same place */
+const stocktakingPlace = useRemembered('stocktaking-place')
 /** The list and the sidebar for the order show the same shop */
 const shops = useShops(props.store)
 /** Number of days to show */

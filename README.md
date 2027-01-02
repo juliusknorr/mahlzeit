@@ -16,6 +16,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - On Android the installed app is offered under "Share" in the browser: a shared recipe becomes a new dish on the next free day
 - Adjusts the ingredients to the number of servings and shows what was rounded or could not be adjusted
 - Pantry, if you switch it on under "Household": what is at home and where, in packs or only as in stock, low and empty. What runs out goes on the list
+- Stocktaking, one place after the other, by hand or with the scanner. It shows the differences before it changes anything
 - Scans barcodes with the camera: shopping goes to its place and off the list, empty packs are counted down. A new barcode is named once
 - The category is guessed (English and German) and remembered when you change it
 - Works without a connection: changes are kept on the device and sent later

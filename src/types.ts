@@ -112,6 +112,13 @@ export type Change = { type: 'item', id: string, fields: Partial<Omit<Item, 'id'
 /** A change waiting to be sent. Keys rise with time, so they also keep the order. */
 export type Queued = Change & { key: number }
 
+/** Something that was counted and is not saved for the household yet */
+export interface Note {
+	value: number
+	/** What the stock was then. If it is another one now, somebody was there since. */
+	seen: number
+}
+
 /** What the server has confirmed */
 export interface Base extends Tables {
 	household: string | null

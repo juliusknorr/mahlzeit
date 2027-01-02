@@ -3,18 +3,22 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Base, Queued } from './types.ts'
+import type { Base, Note, Queued } from './types.ts'
 
 const PREFIX = 'mahlzeit-'
 
 export interface Stored {
 	base: Base
 	queue: Queued[]
+	/** Only on this device. The keys are made in src/pantry.ts. */
+	notes: Record<string, Note>
 }
 
 export interface Database {
 	load(): Promise<Stored>
 	add(changes: Queued[]): Promise<void>
+	/** Undefined removes a note */
+	note(changes: Record<string, Note | undefined>): Promise<void>
 	/** Saves what the server confirmed and removes the sent changes, both or nothing */
 	commit(base: Base, sent: number[]): Promise<void>
 }
@@ -36,12 +40,20 @@ function upgradeBase(stored?: Partial<Base>): Base {
 	return { ...empty, ...stored, ...(complete ? {} : { revision: 0 }) }
 }
 
+function mergeNotes(notes: Record<string, Note>, changes: Record<string, Note | undefined>): Record<string, Note> {
+	return Object.fromEntries(Object.entries({ ...notes, ...changes }).filter((entry): entry is [string, Note] => entry[1] !== undefined))
+}
+
 /** Used when the browser offers no storage (private window): works, but forgets on reload */
 export function memoryDatabase(): Database {
 	let base = emptyBase()
 	let queue: Queued[] = []
+	let notes: Record<string, Note> = {}
 	return {
-		load: async () => ({ base, queue: [...queue] }),
+		load: async () => ({ base, queue: [...queue], notes }),
+		note: async (changes) => {
+			notes = mergeNotes(notes, changes)
+		},
 		add: async (changes) => {
 			queue.push(...changes)
 		},
@@ -102,8 +114,17 @@ export async function openDatabase(userId: string): Promise<Database> {
 			const transaction = db.transaction(['base', 'queue'])
 			const base = transaction.objectStore('base').get('base')
 			const queue = transaction.objectStore('queue').getAll()
+			const notes = transaction.objectStore('base').get('notes')
 			await finished(transaction)
-			return { base: upgradeBase(base.result), queue: queue.result }
+			return { base: upgradeBase(base.result), queue: queue.result, notes: notes.result ?? {} }
+		},
+		async note(changes) {
+			// Read again in the same transaction, another tab may have counted too
+			const transaction = db.transaction('base', 'readwrite')
+			const store = transaction.objectStore('base')
+			const notes = store.get('notes')
+			notes.onsuccess = () => store.put(mergeNotes(notes.result ?? {}, changes), 'notes')
+			await finished(transaction)
 		},
 		async add(changes) {
 			const transaction = db.transaction('queue', 'readwrite')

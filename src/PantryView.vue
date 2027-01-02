@@ -6,6 +6,9 @@
 	<div class="pantry">
 		<div class="pantry__head">
 			<h2>{{ t('mahlzeit', 'Pantry') }}</h2>
+			<NcButton class="pantry__stocktaking" variant="tertiary" @click="emit('open', 'stocktaking')">
+				{{ t('mahlzeit', 'Stocktaking') }}
+			</NcButton>
 			<NcButton
 				variant="tertiary"
 				:aria-label="t('mahlzeit', 'Set up the pantry')"
@@ -118,7 +121,7 @@ import { chosenPictures } from './pictures.ts'
 import { openKeys } from './suggestions.ts'
 
 const props = defineProps<{ store: Store, pantry: Pantry }>()
-/** Id of a product, "pantry", "scan-empty" or "scan-buy" */
+/** Id of a product, "pantry", "stocktaking", "scan-empty" or "scan-buy" */
 const emit = defineEmits<{ open: [id: string] }>()
 
 /** Rows per place. A phone needs seconds for a thousand, and the search finds all of them. */
@@ -161,6 +164,10 @@ function add() {
 
 .pantry__head {
 	justify-content: space-between;
+}
+
+.pantry__stocktaking {
+	margin-inline-start: auto;
 }
 
 .pantry__find {

@@ -4,7 +4,7 @@
  */
 
 import type { Database } from './db.ts'
-import type { Barcode, Base, Category, Change, Dish, Item, Place, Product, Queued, Setting, Shop, Stock, SyncResponse, Tables } from './types.ts'
+import type { Barcode, Base, Category, Change, Dish, Item, Note, Place, Product, Queued, Setting, Shop, Stock, SyncResponse, Tables } from './types.ts'
 
 import { computed, ref, shallowRef } from 'vue'
 import { emptyBase } from './db.ts'
@@ -87,6 +87,7 @@ export function createStore(options: Options) {
 	const { db, send, lock = (task) => task(), announce = () => {} } = options
 	const base = shallowRef(emptyBase())
 	const queue = shallowRef<Queued[]>([])
+	const notes = shallowRef<Record<string, Note | undefined>>({})
 	const status = ref<Status>('ok')
 	const ready = ref(false)
 	let lastKey = 0
@@ -113,9 +114,13 @@ export function createStore(options: Options) {
 
 	/** Reads what this or another tab has stored */
 	async function load() {
-		await saving
+		const savedBefore = saving
+		await savedBefore
 		const before = queue.value
 		const stored = await db.load()
+		if (saving === savedBefore) {
+			notes.value = stored.notes
+		}
 		// Keep what has happened here in the meantime
 		if (stored.base.household !== base.value.household || stored.base.revision >= base.value.revision) {
 			base.value = stored.base
@@ -133,6 +138,16 @@ export function createStore(options: Options) {
 		queue.value = [...queue.value, ...queued]
 		saving = saving.then(() => db.add(queued)).then(announce)
 		return sync()
+	}
+
+	/**
+	 * Stays on this device, the server never sees it
+	 *
+	 * @param changes undefined removes a note
+	 */
+	function note(changes: Record<string, Note | undefined>) {
+		notes.value = { ...notes.value, ...changes }
+		saving = saving.then(() => db.note(changes)).then(announce)
 	}
 
 	async function exchange() {
@@ -181,7 +196,7 @@ export function createStore(options: Options) {
 		return running
 	}
 
-	return { view, allItems, items, categories, allDishes, dishes, shops, pending, status, ready, load, change, sync }
+	return { view, notes, note, allItems, items, categories, allDishes, dishes, shops, pending, status, ready, load, change, sync }
 }
 
 export type Store = ReturnType<typeof createStore>
