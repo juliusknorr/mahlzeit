@@ -37,9 +37,10 @@ async function plan(browser: Browser, ...dishes: [number, string][]) {
 	await context.close()
 }
 
+/** Dishes in the plan, without the collection */
 async function savedDishes(page: Page) {
 	const { ocs } = await (await page.request.post(SYNC, { data: {}, headers: headers('ben') })).json()
-	return (ocs.data.dishes as { title: string, day: string, deleted: boolean, leftoversOf: string }[]).filter(({ deleted }) => !deleted)
+	return (ocs.data.dishes as { title: string, day: string, deleted: boolean, leftoversOf: string }[]).filter(({ day, deleted }) => day !== '' && !deleted)
 }
 
 async function center(locator: Locator) {
