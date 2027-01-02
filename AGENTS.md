@@ -45,6 +45,11 @@ Do not claim a suite passes that could not run.
 - `lib/Service/RecipeParser.php` reads only schema.org JSON-LD, it never guesses from the text
 - The Cookbook app is asked from the browser with the session of the account (`src/recipe.ts`), so its own permissions apply
 
+## Sharing from other apps
+- `PageController::manifest` is the manifest of the theming app plus `share_target`, `src/share.ts` puts it in place of the linked one. `start_url` must stay, it is the identity of installed apps
+- Any page can link to the app with these parameters. So a shared dish is saved only by a button, and the recipe loads by itself only in an installed app
+- The parameters leave the address at once. They come back only while the session has ended, for the way through the login
+
 ## Rules
 - Texts go through `t()` or `$this->l->t()`. Add the German text to `l10n/de.json`, then `npm run l10n` (the other files in `l10n/` are generated). Avoid "du" and "Sie"
 - Starter category ids in `SyncService` and the words in `src/categories.ts` belong together

@@ -5,9 +5,9 @@
 <template>
 	<NcAppSidebar
 		:name="original ? t('mahlzeit', 'Leftovers') : isNew ? t('mahlzeit', 'New dish') : t('mahlzeit', 'Edit dish')"
-		@opened="isNew && titleField?.focus()"
+		@opened="isNew && !shared && titleField?.focus()"
 		@close="emit('close')">
-		<form class="form" @submit.prevent="emit('close')">
+		<form class="form" @submit.prevent="accept(); emit('close')">
 			<NcButton
 				v-if="original"
 				wide
@@ -60,6 +60,9 @@
 				<p role="status" :class="{ recipe__error: failed }">
 					{{ note }}
 				</p>
+				<NcButton v-if="importable" @click="importLink(true)">
+					{{ t('mahlzeit', 'Load recipe') }}
+				</NcButton>
 				<NcButton
 					v-if="toWebAddress(url)"
 					variant="tertiary"
@@ -108,7 +111,7 @@
 				variant="primary"
 				wide
 				:disabled="!original && title.trim() === ''">
-				{{ t('mahlzeit', 'Done') }}
+				{{ shared ? t('mahlzeit', 'Add to plan') : t('mahlzeit', 'Done') }}
 			</NcButton>
 			<template v-if="!original">
 				<NcButton
@@ -140,7 +143,7 @@ import type { Dish } from './types.ts'
 
 import { mdiOpenInNew } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
@@ -149,10 +152,17 @@ import NcTextArea from '@nextcloud/vue/components/NcTextArea'
 import SuggestField from './SuggestField.vue'
 import { createId } from './id.ts'
 import { getCookbookRecipe, hasCookbook, importRecipe, searchCookbook, toWebAddress } from './recipe.ts'
+import { isInstalled } from './share.ts'
 import { dishHistory, findIdeas, findMatches, pickIdeas } from './suggestions.ts'
 import { addDays, formatDay, ingredientsToList, lastPosition } from './week.ts'
 
-const props = defineProps<{ store: Store, dish: Dish, today: string }>()
+const props = defineProps<{
+	store: Store
+	dish: Dish
+	today: string
+	/** Filled in by another app and not in the plan yet */
+	shared?: boolean
+}>()
 const emit = defineEmits<{ close: [], open: [id: string], listed: [] }>()
 
 /** Also in lib/Service/SyncService.php */
@@ -167,14 +177,14 @@ const day = ref(props.dish.day)
 watch(() => props.dish.title, (value, old) => title.value === old && (title.value = value))
 watch(() => props.dish.ingredients, (value, old) => ingredients.value === old && (ingredients.value = value))
 watch(() => props.dish.url ?? '', (value, old) => url.value === old && setUrl(value))
-watch(() => props.dish.day, (value) => (day.value = value))
+watch(() => props.dish.day, (value, old) => day.value === old && (day.value = value))
 
 const history = computed(() => dishHistory(Object.values(props.store.allDishes.value), props.dish.id))
 const suggestions = computed(() => findMatches(history.value, title.value).map(({ key, latest }) => ({ key, name: latest.title })))
 /** Ingredients of an earlier dish or a recipe, waiting for an answer */
 const offered = ref('')
 /** What came from an earlier dish or a recipe, not typed by hand */
-const filled = { title: '', ingredients: '', url: '' }
+const filled = { title: props.shared ? props.dish.title : '', ingredients: '', url: '' }
 
 const cookbook = hasCookbook()
 /** Content of the field: the link, or words to search in the cookbook */
@@ -183,6 +193,8 @@ const found = ref<Awaited<ReturnType<typeof searchCookbook>>>([])
 const loading = ref(false)
 const failed = ref('')
 const servings = ref('')
+/** A shared link that waits for a tap */
+const importable = ref(false)
 const offline = computed(() => props.store.status.value === 'offline')
 const note = computed(() => {
 	if (loading.value) {
@@ -221,13 +233,20 @@ const removeText = computed(() => {
 		: t('mahlzeit', 'Remove dish')
 })
 
+/** Any page can link here with a dish filled in, so a shared one needs a tap on a button. Closing discards it. */
+let accepted = !props.shared
+function accept() {
+	accepted = true
+	save()
+}
+
 /** Sends only what was changed, so the other fields keep what somebody else has entered */
 function save() {
 	const { id } = props.dish
 	// The store is ahead of the props until the next rendering
 	const saved = props.store.allDishes.value[id] ?? props.dish
 	const next = { title: title.value.trim() || saved.title, ingredients: ingredients.value.trim(), url: url.value }
-	if (original.value || next.title === '') {
+	if (!accepted || original.value || next.title === '') {
 		return
 	}
 	if (isNew.value) {
@@ -285,7 +304,7 @@ function stopRequests() {
 	request++
 	clearTimeout(searchTimer)
 	found.value = []
-	loading.value = false
+	loading.value = importable.value = false
 	failed.value = servings.value = ''
 }
 
@@ -342,6 +361,7 @@ async function importing(answer: Promise<Recipe>) {
 		if (current === request) {
 			loading.value = false
 			const status = (error as { response?: { status?: number } }).response?.status
+			importable.value = Boolean(props.shared) && status === undefined
 			failed.value = status === undefined
 				? t('mahlzeit', 'Importing recipes needs a connection.')
 				: status === 422 ? t('mahlzeit', 'This page has no recipe data.') : t('mahlzeit', 'The recipe could not be loaded.')
@@ -357,13 +377,13 @@ function moveTo(value: string) {
 }
 
 function toList() {
-	save()
+	accept()
 	props.store.change(...ingredientsToList({ id: props.dish.id, ingredients: ingredients.value }, props.store.allItems.value, props.store.categories.value))
 	emit('listed')
 }
 
 function planLeftovers() {
-	save()
+	accept()
 	const id = createId()
 	const last = addDays(props.today, 13)
 	const next = addDays(day.value, 1)
@@ -378,6 +398,17 @@ function remove() {
 	props.store.change({ type: 'dish', id: props.dish.id, fields: { deleted: true } })
 	emit('close')
 }
+
+onMounted(() => {
+	if (props.shared && url.value !== '') {
+		// The server loads the page then, that must not happen just because somebody followed a link
+		if (isInstalled()) {
+			importLink(true)
+		} else {
+			importable.value = true
+		}
+	}
+})
 
 // A tap on a button does not end typing on iPhones, and a phone may close the app in the background
 const saveIfHidden = () => document.visibilityState === 'hidden' && save()

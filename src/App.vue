@@ -47,6 +47,7 @@
 			:store="store"
 			:dish="selectedDish"
 			:today="today"
+			:shared="isShared"
 			@open="selected = $event"
 			@listed="selected = ''; tab = 'list'"
 			@close="selected = ''" />
@@ -67,11 +68,12 @@
 
 <script setup lang="ts">
 import type { HouseholdStore } from './household.ts'
+import type { Share } from './share.ts'
 import type { Store } from './store.ts'
 import type { Dish } from './types.ts'
 
 import { n, t } from '@nextcloud/l10n'
-import { computed, onUnmounted, ref, watchEffect } from 'vue'
+import { computed, onUnmounted, ref, watch, watchEffect } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import DishSidebar from './DishSidebar.vue'
@@ -82,11 +84,12 @@ import ShareSidebar from './ShareSidebar.vue'
 import ShoppingList from './ShoppingList.vue'
 import WeekPlan from './WeekPlan.vue'
 import { createId } from './id.ts'
+import { setSearch } from './share.ts'
 import { useShops } from './shops.ts'
 import { useChoice } from './view.ts'
-import { addDays, toDay } from './week.ts'
+import { addDays, nextFreeDay, toDay } from './week.ts'
 
-const props = defineProps<{ store: Store, household: HouseholdStore }>()
+const props = defineProps<{ store: Store, household: HouseholdStore, share?: Share }>()
 
 /** Only matters on narrow screens, wide ones show both */
 const tab = useChoice('tab', ['week', 'list'])
@@ -134,10 +137,30 @@ const statusText = computed(() => {
 	}
 })
 
-function create(day: string) {
-	draft.value = { id: createId(), day, position: 0, title: '', ingredients: '', url: '', leftoversOf: '', deleted: false }
+function create(day: string, { title, url }: Share = { title: '', url: '' }) {
+	draft.value = { id: createId(), day, position: 0, title, ingredients: '', url, leftoversOf: '', deleted: false }
 	selected.value = draft.value.id
 }
+
+/** Id of the dish another app has shared */
+let sharedId = ''
+/** It is open and not in the plan yet */
+const isShared = computed(() => selected.value !== '' && selected.value === sharedId && !(sharedId in props.store.allDishes.value))
+if (props.share) {
+	create(nextFreeDay(props.store.dishes.value, today.value), props.share)
+	sharedId = selected.value
+	tab.value = 'week'
+}
+// The plan can be outdated, or empty on a new device, until the first sync
+watch(() => nextFreeDay(props.store.dishes.value, today.value), (day) => {
+	if (isShared.value) {
+		draft.value!.day = day
+	}
+})
+// Nextcloud opens the login page then, which leads back to this address
+watch(() => isShared.value && props.store.status.value === 'signedOut', (keep) => {
+	setSearch(keep ? `?${new URLSearchParams({ ...props.share })}` : '')
+})
 </script>
 
 <style scoped>

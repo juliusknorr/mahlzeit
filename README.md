@@ -13,6 +13,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - Suggests dishes planned before, with their ingredients
 - Has ideas for a day without a dish: what was not on the plan for two weeks
 - Takes title and ingredients from a recipe link, or from the [Cookbook](https://github.com/nextcloud/cookbook) app if it is installed. The link stays with the dish
+- On Android the installed app is offered under "Share" in the browser: a shared recipe becomes a new dish on the next free day
 - The category is guessed (English and German) and remembered when you change it
 - Works without a connection: changes are kept on the device and sent later
 - Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same week plan and list
@@ -26,6 +27,8 @@ Week plan and shopping list for a household, as a Nextcloud app.
 
 - Needs Nextcloud 35, and https for the offline part
 - Install it on a phone from `https://<your cloud>/apps/mahlzeit/`
+- Sharing needs the app installed with Chrome. An app that was installed earlier learns it by itself: Chrome looks for changes at most once a day when the app is opened, and updates it later while the phone charges on Wi-Fi. Removing and installing it again is faster
+- iPhones do not offer web apps for sharing, paste the link into a new dish there
 - iPhones send offline changes when the app is opened again, not in the background
 - Signing out of Nextcloud removes everything from the device, also changes that are not sent yet
 - Each account is in one household. Open items and the week plan come along when somebody who was alone accepts an invitation
