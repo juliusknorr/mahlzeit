@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- Stocktaking: count one place after the other, by hand or with the scanner, and see the differences before anything changes
+
 ## 0.9.0
 
 - Pantry: what is at home and where, in packs or only as in stock, low and empty. Switch it on under Household
