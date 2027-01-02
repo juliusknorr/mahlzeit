@@ -31,6 +31,13 @@ linkManifest()
 protectStorage()
 performance.setResourceTimingBufferSize(1000)
 
+// The keyboard of a phone covers the page without making it smaller. App.vue adds the height below everything that scrolls
+window.visualViewport?.addEventListener('resize', () => {
+	const { height, scale } = window.visualViewport!
+	const covered = Math.max(0, document.documentElement.clientHeight - height * scale)
+	document.documentElement.style.setProperty('--mahlzeit-keyboard', `${covered}px`)
+})
+
 const userId = getCurrentUser()!.uid
 const tabs = 'BroadcastChannel' in window ? new BroadcastChannel(`mahlzeit-${userId}`) : undefined
 const { send, isEcho } = countEchoes(async (body) => {

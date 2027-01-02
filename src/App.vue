@@ -289,6 +289,13 @@ watch(() => isShared.value && props.store.status.value === 'signedOut', (keep) =
 </script>
 
 <style>
+/* Room to scroll the end above the keyboard. Padding would not count here, the content is taller than this box */
+.app-sidebar-tabs__content::after {
+	content: '';
+	display: block;
+	height: var(--mahlzeit-keyboard, 0);
+}
+
 /* Installed, the app has the screen for itself: the views have their own headings */
 @media (display-mode: standalone) {
 	#header {
@@ -332,7 +339,7 @@ watch(() => isShared.value && props.store.status.value === 'signedOut', (keep) =
 	max-width: 640px;
 	min-width: 0;
 	margin: 0 auto;
-	padding: 12px 16px 48px;
+	padding: 12px 16px calc(48px + var(--mahlzeit-keyboard, 0px));
 	overflow-y: auto;
 }
 
