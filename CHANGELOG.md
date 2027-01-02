@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+
+- Names for new barcodes are suggested by Open Food Facts. It can be switched off in the setup of the pantry
+
 ## 0.10.0
 
 - Stocktaking: count one place after the other, by hand or with the scanner, and see the differences before anything changes
