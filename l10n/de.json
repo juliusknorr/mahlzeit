@@ -266,7 +266,10 @@
 		"Your server asks there for the number of a new barcode, in your language. Nothing else is sent.": "Der eigene Server fragt dort nach der Nummer eines neuen Barcodes, in der eingestellten Sprache. Mehr wird nicht gesendet.",
 		"Looking for the name …": "Name wird gesucht …",
 		"No name found, please enter one.": "Kein Name gefunden, bitte einen eingeben.",
-		"Suggestion from Open Food Facts, it can be changed": "Vorschlag von Open Food Facts, lässt sich ändern"
+		"Suggestion from Open Food Facts, it can be changed": "Vorschlag von Open Food Facts, lässt sich ändern",
+		"How many packs?": "Wie viele Packungen?",
+		"One less": "Eine weniger",
+		"One more": "Eine mehr"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

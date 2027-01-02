@@ -101,6 +101,87 @@ test('scans what was bought and what is empty', async ({ page }) => {
 	expect(errors).toEqual([])
 })
 
+test('several packs with one scan', async ({ page }) => {
+	await signIn(page, 'ben')
+	await turnOn(page)
+	await page.getByRole('button', { name: 'Scan shopping' }).click()
+	await sidebar(page).getByLabel('Name').fill('Beans')
+	await sidebar(page).getByRole('button', { name: 'Save' }).click()
+	const packs = sidebar(page).getByRole('spinbutton', { name: 'How many packs?' })
+	await expect(packs).toHaveValue('1')
+	await packs.fill('12')
+	// The pack is still in front of the camera
+	await page.waitForTimeout(2000)
+	await packs.press('Enter')
+	await expect(sidebar(page).getByRole('status').filter({ hasText: 'Beans' })).toContainText('Beans: 12 in Kitchen')
+	await sidebar(page).getByRole('button', { name: 'One less' }).click()
+	await expect(count(page, 'Kitchen', 'Beans')).toHaveText('11')
+	await close(page)
+
+	await page.getByRole('button', { name: 'Scan empty' }).click()
+	await expect(packs).toHaveValue('1')
+	await packs.fill('50')
+	await packs.press('Enter')
+	await expect(packs).toHaveValue('1')
+	await packs.fill('11')
+	await packs.press('Enter')
+	await expect(sidebar(page).getByText('Beans: 0 in Kitchen · Now on the list')).toBeVisible()
+	await sidebar(page).getByRole('button', { name: 'Undo' }).click()
+	await expect(count(page, 'Kitchen', 'Beans')).toHaveText('11')
+})
+
+test('a question is not lost when the next pack comes', async ({ page, browser }) => {
+	await api(browser, 'ben', 'POST', 'sync', { changes: [
+		{ type: 'setting', id: 'pantry', fields: { value: 'on' } },
+		{ type: 'setting', id: 'empty', fields: { value: 'ask' } },
+		{ type: 'place', id: 'kitchen', fields: { name: 'Kitchen', deleted: false } },
+		...['Salt', 'Rice'].flatMap((name) => [
+			{ type: 'product', id: `ask-${name}`, fields: { name, deleted: false } },
+			{ type: 'stock', id: `ask-${name}-kitchen`, fields: { productId: `ask-${name}`, placeId: 'kitchen', count: 3, level: 2, deleted: false } },
+		]),
+		{ type: 'barcode', id: '40099996', fields: { productId: 'ask-Salt', deleted: false } },
+		{ type: 'barcode', id: CODE, fields: { productId: 'ask-Rice', deleted: false } },
+	] })
+	// The camera starts when the test says so
+	await page.addInitScript(() => {
+		const media = navigator.mediaDevices
+		const open = media.getUserMedia.bind(media)
+		media.getUserMedia = async (options) => {
+			await new Promise((resolve) => document.addEventListener('show-pack', resolve, { once: true }))
+			return open(options)
+		}
+	})
+	await signIn(page, 'ben')
+	await tab(page, 'Pantry').click()
+	await page.getByRole('button', { name: 'Scan empty' }).click()
+	await expect(page.getByRole('heading', { name: 'Scan' })).toBeFocused()
+	await sidebar(page).getByLabel('Number below the bars').fill('40099996')
+	await sidebar(page).getByLabel('Number below the bars').press('Enter')
+	await sidebar(page).getByRole('spinbutton').fill('3')
+	await page.evaluate(() => document.dispatchEvent(new Event('show-pack')))
+	await expect(sidebar(page).getByText('Salt is running out. Put it on the list?')).toBeVisible()
+	await expect(count(page, 'Kitchen', 'Rice')).toHaveText('3')
+	await sidebar(page).getByRole('button', { name: 'Yes', exact: true }).click()
+	await expect(sidebar(page).getByText('Salt · Now on the list')).toBeVisible()
+
+	// Neither when somebody goes on with the shopping. Like Safari, which leaves the focus in the field
+	const errors: string[] = []
+	page.on('pageerror', ({ message }) => errors.push(message))
+	await page.evaluate(() => document.addEventListener('mousedown', (event) => event.preventDefault()))
+	await api(browser, 'ben', 'POST', 'sync', { changes: [{ type: 'stock', id: 'ask-Salt-kitchen', fields: { count: 3, level: 2 } }, { type: 'setting', id: 'empty', fields: { value: 'ask' } }] })
+	await expect(async () => {
+		await comeBack(page)
+		await expect(count(page, 'Kitchen', 'Salt')).toHaveText('3', { timeout: 1000 })
+	}).toPass()
+	await sidebar(page).getByRole('button', { name: 'Was bought' }).click()
+	await sidebar(page).getByLabel('Number below the bars').fill('40099996')
+	await sidebar(page).getByLabel('Number below the bars').press('Enter')
+	await sidebar(page).getByRole('spinbutton').fill('5')
+	await sidebar(page).getByRole('button', { name: 'Is empty' }).click()
+	await expect(count(page, 'Kitchen', 'Salt')).toHaveText('8')
+	expect(errors).toEqual([])
+})
+
 test('suggests a name for a new barcode', async ({ page }) => {
 	let answer = () => {}
 	const waiting = new Promise<void>((resolve) => (answer = resolve))

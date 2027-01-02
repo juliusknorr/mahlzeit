@@ -25,6 +25,8 @@ export interface Message {
 	undo?(): void
 	/** Waits for an answer: should it go on the list? */
 	ask?: Product
+	/** How many packs it was about, to change it right after a scan */
+	packs?: { count: number, max: number, isCurrent(): boolean, change(count: number): void }
 }
 
 export interface Difference {
@@ -219,6 +221,35 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 		return { undo, value }
 	}
 
+	/**
+	 * Scanned once, but there are more of them. Takes the scan back and does it again with another number.
+	 *
+	 * @param count packs so far
+	 * @param max most that make sense
+	 * @param current the number that the scan has changed
+	 * @param before what had to be saved first
+	 * @param again does it for a number of packs
+	 */
+	function offerPacks(count: number, max: number, current: () => number, before: Change[], again: (count: number) => void) {
+		const done = message.value
+		if (!counting.value || !done || max < 2) {
+			return
+		}
+		const after = current()
+		// Not any more when the stock or the new product was changed since, doing it again would overwrite that
+		const isCurrent = () => counting.value && current() === after && before.every(({ type, id, fields }) => {
+			const now = store.view.value[TABLES[type]][id] as unknown as Record<string, unknown> | undefined
+			// Putting it somewhere sets the place
+			return Object.entries(fields).every(([key, value]) => key === 'placeId' || now?.[key] === value)
+		})
+		message.value = { ...done, packs: { count, max, isCurrent, change(next) {
+			if (Number.isInteger(next) && next >= 1 && next <= max && next !== count && isCurrent()) {
+				done.undo?.()
+				again(next)
+			}
+		} } }
+	}
+
 	/** Packs and levels are different numbers, so each has its own notes */
 	const noteKey = (productId: string, placeId: string) => `${counting.value ? 'count' : 'level'}\n${keyOf(productId, placeId)}`
 	/** Counted before the stock has changed: what is right now? Nobody knows, so it counts as not counted. */
@@ -322,10 +353,11 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 		 * @param product what it is
 		 * @param placeId where
 		 * @param before what has to be saved first
+		 * @param packs how many
 		 */
-		noteOne(product: Product, placeId: string, before: Change[] = []) {
+		noteOne(product: Product, placeId: string, before: Change[] = [], packs = 1) {
 			const undo = apply(...before)
-			const value = counting.value ? Math.min(MAX_PACKS, (noted(product.id, placeId) ?? 0) + 1) : 2
+			const value = counting.value ? Math.min(MAX_PACKS, (noted(product.id, placeId) ?? 0) + packs) : 2
 			const key = noteKey(product.id, placeId)
 			const old = store.notes.value[key]
 			const startsAgain = isOutdated(product.id, placeId)
@@ -340,6 +372,7 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 					undo()
 				},
 			}
+			offerPacks(packs, MAX_PACKS, () => noted(product.id, placeId) ?? 0, before, (next) => this.noteOne(product, placeId, before, next))
 		},
 
 		/**
@@ -376,12 +409,15 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 		 * @param product what it was
 		 * @param placeId where it was, undefined if there is none left anywhere
 		 * @param before what has to be saved first
+		 * @param packs how many
 		 */
-		take(product: Product, placeId?: string, before: Change[] = []) {
+		take(product: Product, placeId?: string, before: Change[] = [], packs = 1) {
 			if (placeId === undefined) {
 				runOut(t('mahlzeit', '{name} was already empty', { name: product.name }, { escape: false }), product, 0, before)
 			} else {
-				set(product, placeId, counting.value ? amount(product.id, placeId) - 1 : 0, before)
+				const old = amount(product.id, placeId)
+				set(product, placeId, counting.value ? old - packs : 0, before)
+				offerPacks(packs, old, () => amount(product.id, placeId), before, (next) => this.take(product, placeId, before, next))
 			}
 		},
 
@@ -391,12 +427,14 @@ export function usePantry(store: Pick<Store, 'view' | 'allItems' | 'items' | 'ca
 		 * @param product what it is
 		 * @param placeId where it goes
 		 * @param before what has to be saved first
+		 * @param packs how many
 		 */
-		buy(product: Product, placeId: string, before: Change[] = []) {
+		buy(product: Product, placeId: string, before: Change[] = [], packs = 1) {
 			const items = store.items.value.filter(({ name }) => sameName(name, product.name))
-			const { undo, value } = putIn(product, placeId, 1, items, before)
+			const { undo, value } = putIn(product, placeId, packs, items, before)
 			const text = describe(product.name, placeId, value)
 			message.value = { text: items.length > 0 ? `${text} · ${t('mahlzeit', 'Taken off the list')}` : text, undo }
+			offerPacks(packs, MAX_PACKS, () => amount(product.id, placeId), before, (next) => this.buy(product, placeId, before, next))
 		},
 
 		/**
