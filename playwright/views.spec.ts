@@ -67,3 +67,26 @@ test('the start address leads to the last view also after the session has ended'
 	await page.locator('button[type="submit"]').click()
 	await expectView(page, 'dishes', 'Dishes')
 })
+
+test('the bar of Nextcloud is hidden in the installed app', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 })
+	await signIn(page, 'ben')
+	const bar = page.locator('#header')
+	await expect(bar).toBeVisible()
+
+	// Browsers cannot emulate the display mode, so let its rules always count
+	await page.evaluate(() => {
+		const findRules = (sheet: CSSStyleSheet): CSSRule[] => [...sheet.cssRules].flatMap((rule) => rule instanceof CSSImportRule ? findRules(rule.styleSheet!) : rule)
+		for (const rule of [...document.styleSheets].flatMap(findRules)) {
+			if (rule instanceof CSSMediaRule && rule.conditionText === '(display-mode: standalone)') {
+				rule.media.mediaText = 'all'
+			}
+		}
+	})
+	await expect(bar).toBeHidden()
+	for (const [width, margin] of [[1280, 8], [390, 0]] as const) {
+		await page.setViewportSize({ width, height: 800 })
+		// Fills the screen, without a gap where the bar was
+		await expect.poll(() => page.locator('#content-vue').boundingBox()).toEqual({ x: margin, y: margin, width: width - 2 * margin, height: 800 - 2 * margin })
+	}
+})

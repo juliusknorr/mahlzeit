@@ -29,6 +29,7 @@ Do not claim a suite passes that could not run.
 ## Views
 - Every view has its own address (`src/router.ts`). A new one has to be added to the route in `PageController::index` and to `resources/service-worker.js` too, otherwise a reload fails
 - `/` stays the start address and leads to the view the device has used last. Sidebars have no address
+- Installed (`display-mode: standalone`) the bar of Nextcloud is hidden, see `src/App.vue`. Nothing may be reachable only through it
 
 ## Shops
 - One list for all shops, a shop is only an order of the categories (`src/shops.ts`). With fewer than two shops nothing of it shows

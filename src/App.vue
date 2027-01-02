@@ -288,6 +288,20 @@ watch(() => isShared.value && props.store.status.value === 'signedOut', (keep) =
 })
 </script>
 
+<style>
+/* Installed, the app has the screen for itself: the views have their own headings */
+@media (display-mode: standalone) {
+	#header {
+		display: none !important;
+	}
+
+	#content {
+		--body-height: calc(100% - env(safe-area-inset-bottom) - 2 * var(--body-container-margin));
+		margin-top: var(--body-container-margin) !important;
+	}
+}
+</style>
+
 <style scoped>
 .app {
 	container-type: inline-size;
