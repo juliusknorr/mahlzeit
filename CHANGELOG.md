@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- Almost twice as many pictures for items and dishes: groceries, tins, drinks, spices, cleaning and baby things
+- Dishwasher salt and baby oil are no longer sorted to the food
+
 ## 0.12.0
 
 - After a scan, enter how many packs there are: six of the same need one scan
