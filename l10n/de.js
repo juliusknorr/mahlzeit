@@ -125,6 +125,8 @@ OC.L10N.register("mahlzeit", {
 	"Shop": "Laden",
 	"Name of the shop": "Name des Ladens",
 	"Remove shop": "Laden entfernen",
+	"Remove {name} and its order for everybody?": "{name} samt Reihenfolge für alle entfernen?",
+	"Remove": "Entfernen",
 	"New shop": "Neuer Laden",
 	"Add shop": "Laden hinzufügen",
 	"Supermarket": "Supermarkt",

@@ -18,12 +18,23 @@
 						variant="tertiary"
 						:aria-label="t('mahlzeit', 'Remove shop')"
 						:title="t('mahlzeit', 'Remove shop')"
-						@click="removeShop(shops.current.value)">
+						@click="removing = shops.current.value.id">
 						<template #icon>
 							<NcIconSvgWrapper :path="mdiTrashCanOutline" />
 						</template>
 					</NcButton>
 				</div>
+				<NcNoteCard v-if="removing === shops.current.value.id" type="warning" role="alert">
+					{{ t('mahlzeit', 'Remove {name} and its order for everybody?', { name: shops.current.value.name }, { escape: false }) }}
+					<div class="remove__buttons">
+						<NcButton variant="error" @click="removeShop(shops.current.value)">
+							{{ t('mahlzeit', 'Remove') }}
+						</NcButton>
+						<NcButton @click="keepShop">
+							{{ t('mahlzeit', 'Keep') }}
+						</NcButton>
+					</div>
+				</NcNoteCard>
 			</template>
 			<p>{{ t('mahlzeit', 'Put the categories in the order you walk past them.') }}</p>
 			<ol>
@@ -107,6 +118,7 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import ShopSelect from './ShopSelect.vue'
 import { createId } from './id.ts'
@@ -117,6 +129,8 @@ const emit = defineEmits<{ close: [] }>()
 const categories = computed(() => props.shops.categories.value)
 const newCategory = ref('')
 const newShop = ref('')
+/** Id of the shop that waits for an answer */
+const removing = ref('')
 const shopSelect = useTemplateRef('shopSelect')
 const shopField = useTemplateRef('shopField')
 
@@ -190,7 +204,13 @@ function renameShop(shop: Shop, event: Event) {
 	}
 }
 
+function keepShop() {
+	removing.value = ''
+	focusShop()
+}
+
 function removeShop(shop: Shop) {
+	removing.value = ''
 	props.shops.remove(shop)
 	focusShop()
 }
@@ -222,6 +242,12 @@ li input {
 .shop-name {
 	display: flex;
 	align-items: end;
+}
+
+.remove__buttons {
+	display: flex;
+	gap: 8px;
+	margin-top: 8px;
 }
 
 .hint {
