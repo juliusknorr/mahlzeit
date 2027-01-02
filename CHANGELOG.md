@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+
+- After a scan, enter how many packs there are: six of the same need one scan
+
 ## 0.11.0
 
 - Names for new barcodes are suggested by Open Food Facts. It can be switched off in the setup of the pantry
