@@ -10,6 +10,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - "2 kg potatoes" is split into item and amount
 - Suggests what was bought before while typing, and has buttons for what is bought often
 - Suggests dishes planned before, with their ingredients
+- Has ideas for a day without a dish: what was not on the plan for two weeks
 - Takes title and ingredients from a recipe link, or from the [Cookbook](https://github.com/nextcloud/cookbook) app if it is installed. The link stays with the dish
 - The category is guessed (English and German) and remembered when you change it
 - Works without a connection: changes are kept on the device and sent later
