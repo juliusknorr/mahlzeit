@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1
+
+- Week, list, dishes and pantry have their own addresses, for bookmarks and the back button
+
 ## 0.13.0
 
 - Almost twice as many pictures for items and dishes: groceries, tins, drinks, spices, cleaning and baby things
