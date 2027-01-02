@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- Removing a shop asks first
+- Scaling servings back gives the original amounts, also after the dish was closed and on other devices
+
 ## 0.7.0
 
 - The week plan shows up in Nextcloud Calendar
