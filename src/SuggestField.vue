@@ -73,7 +73,7 @@ const field = ref<InstanceType<typeof NcTextField>>()
 const opened = ref(false)
 /** Not the index: the order can change while somebody chooses */
 const activeKey = ref('')
-defineExpose({ focus: () => field.value?.focus() })
+defineExpose({ focus: () => field.value?.focus(), select: () => field.value?.select() })
 
 const expanded = computed(() => opened.value && props.suggestions.length > 0)
 const active = computed(() => expanded.value ? props.suggestions.findIndex(({ key }) => key === activeKey.value) : -1)

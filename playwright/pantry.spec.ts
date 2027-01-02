@@ -56,7 +56,14 @@ async function turnOn(page: Page) {
 	await tab(page, 'Pantry').click()
 }
 
-test.beforeEach(({ browser }) => reset(browser, 'ben'))
+/** Never the real one, tests must not depend on it */
+const NAMES = '**/apps/mahlzeit/api/v1/barcodes/*'
+const unknown = { status: 404, json: { ocs: { meta: {}, data: [] } } }
+
+test.beforeEach(async ({ browser, context }) => {
+	await reset(browser, 'ben')
+	await context.route(NAMES, (route) => route.fulfill(unknown))
+})
 test.afterAll(({ browser }) => reset(browser, 'ben'))
 
 test('scans what was bought and what is empty', async ({ page }) => {
@@ -72,6 +79,7 @@ test('scans what was bought and what is empty', async ({ page }) => {
 	await page.getByRole('button', { name: 'Scan shopping' }).click()
 	await sidebar(page).getByLabel('Goes to').selectOption('Cellar')
 	await expect(sidebar(page).getByText(`New barcode ${CODE}. What is it?`)).toBeVisible()
+	await expect(sidebar(page).getByText('No name found, please enter one.')).toBeVisible()
 	await sidebar(page).getByLabel('Name').fill('chickpeas')
 	await sidebar(page).getByRole('button', { name: 'Save' }).click()
 	await expect(sidebar(page).getByRole('status')).toContainText('chickpeas: 1 in Cellar · Taken off the list')
@@ -91,6 +99,96 @@ test('scans what was bought and what is empty', async ({ page }) => {
 	await tab(page, 'Week and list').click()
 	await expect(page.getByRole('heading', { name: 'Week', exact: true })).toBeVisible()
 	expect(errors).toEqual([])
+})
+
+test('suggests a name for a new barcode', async ({ page }) => {
+	let answer = () => {}
+	const waiting = new Promise<void>((resolve) => (answer = resolve))
+	const asked: string[] = []
+	await page.route(NAMES, async (route) => {
+		asked.push(route.request().url().split('/').pop()!)
+		await waiting
+		await route.fulfill({ json: { ocs: { meta: {}, data: { name: 'Iced tea' } } } })
+	})
+	await signIn(page, 'ben')
+	await turnOn(page)
+	await page.getByRole('button', { name: 'Scan shopping' }).click()
+	await expect(sidebar(page).getByText('Looking for the name')).toBeVisible()
+	answer()
+	await expect(sidebar(page).getByLabel('Name')).toHaveValue('Iced tea')
+	await expect(sidebar(page).getByRole('link', { name: /Open Food Facts/ })).toHaveAttribute('href', `https://world.openfoodfacts.org/product/${CODE}`)
+	await sidebar(page).getByRole('button', { name: 'Clear' }).click()
+	await expect(sidebar(page).getByLabel('Name')).toBeFocused()
+	await sidebar(page).getByLabel('Name').fill('Tea')
+	await sidebar(page).getByRole('button', { name: 'Save' }).click()
+	await expect(count(page, 'Kitchen', 'Tea')).toHaveText('1')
+	expect(asked).toEqual([CODE])
+
+	// Switched off, nobody is asked
+	await close(page)
+	await page.getByRole('button', { name: 'Tea', exact: true }).click()
+	await sidebar(page).getByRole('button', { name: `Remove ${CODE}` }).click()
+	await close(page)
+	await page.getByRole('button', { name: 'Set up the pantry' }).click()
+	await sidebar(page).getByText('Suggest names from Open Food Facts').click()
+	await close(page)
+	await page.getByRole('button', { name: 'Scan shopping' }).click()
+	await expect(sidebar(page).getByLabel('Name')).toHaveValue('')
+	expect(asked).toEqual([CODE])
+})
+
+test('a late name never replaces anything', async ({ page }) => {
+	const [other, third] = ['4002051621445', '4069365807484']
+	await page.addInitScript(() => {
+		navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'))
+	})
+	const answers: { code: string, send(name: string): Promise<void> }[] = []
+	await page.route(NAMES, (route) => {
+		answers.push({ code: route.request().url().split('/').pop()!, send: (name) => route.fulfill({ json: { ocs: { meta: {}, data: { name } } } }) })
+	})
+	const enter = async (code: string) => {
+		const before = answers.length
+		await sidebar(page).getByLabel('Number below the bars').fill(code)
+		await sidebar(page).getByLabel('Number below the bars').press('Enter')
+		await expect.poll(() => answers.length).toBe(before + 1)
+	}
+	const name = sidebar(page).getByLabel('Name')
+	await signIn(page, 'ben')
+	await turnOn(page)
+	await page.getByRole('button', { name: 'Scan shopping' }).click()
+	await expect(page.getByRole('heading', { name: 'Scan' })).toBeFocused()
+
+	// Somebody types faster
+	await enter(other)
+	await name.fill('My t')
+	await answers[0]!.send('Iced tea')
+	await expect(sidebar(page).getByText('Looking for the name')).toHaveCount(0)
+	await expect(name).toHaveValue('My t')
+
+	// The next one, then the answer for the one before
+	await enter(third)
+	await enter(other)
+	await answers[1]!.send('Too late')
+	await sidebar(page).getByRole('button', { name: 'Cancel' }).click()
+	await enter(other)
+	await answers[2]!.send('Too late as well')
+	await page.waitForTimeout(300)
+	await expect(name).toHaveValue('')
+	await expect(sidebar(page).getByText('Looking for the name')).toBeVisible()
+	await answers[3]!.send('Iced tea')
+	await expect(name).toHaveValue('Iced tea')
+	// Selected, so typing replaces it
+	await page.keyboard.type('Tea')
+	await expect(name).toHaveValue('Tea')
+	await expect(sidebar(page).getByRole('link', { name: /Open Food Facts/ })).toHaveCount(0)
+	expect(answers.map(({ code }) => code)).toEqual([other, third, other, other])
+
+	// From the scales of a shop
+	await sidebar(page).getByRole('button', { name: 'Cancel' }).click()
+	await sidebar(page).getByLabel('Number below the bars').fill('2000000000008')
+	await sidebar(page).getByLabel('Number below the bars').press('Enter')
+	await expect(name).toBeVisible()
+	expect(answers).toHaveLength(4)
 })
 
 test('takes the number when there is no camera, and asks which place', async ({ page }) => {

@@ -259,5 +259,11 @@ OC.L10N.register("mahlzeit", {
 	"The stock is changed in the last step. Until then the numbers stay on this device.": "Der Bestand ändert sich erst beim letzten Schritt. Bis dahin bleiben die Zahlen auf diesem Gerät.",
 	"Has changed since it was counted": "Hat sich seit dem Zählen geändert",
 	"The stock has changed, the count starts again": "Der Bestand hat sich geändert, die Zählung beginnt neu",
-	"The stock has changed since these were counted, they stay as they are: {names}": "Hier hat sich der Bestand seit dem Zählen geändert, er bleibt unverändert: {names}"
+	"The stock has changed since these were counted, they stay as they are: {names}": "Hier hat sich der Bestand seit dem Zählen geändert, er bleibt unverändert: {names}",
+	"New barcodes": "Neue Barcodes",
+	"Suggest names from Open Food Facts": "Namen von Open Food Facts vorschlagen",
+	"Your server asks there for the number of a new barcode, in your language. Nothing else is sent.": "Der eigene Server fragt dort nach der Nummer eines neuen Barcodes, in der eingestellten Sprache. Mehr wird nicht gesendet.",
+	"Looking for the name …": "Name wird gesucht …",
+	"No name found, please enter one.": "Kein Name gefunden, bitte einen eingeben.",
+	"Suggestion from Open Food Facts, it can be changed": "Vorschlag von Open Food Facts, lässt sich ändern"
 }, "nplurals=2; plural=(n != 1);");

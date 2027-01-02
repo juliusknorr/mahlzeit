@@ -38,8 +38,11 @@ class RecipePage {
 			&& parse_url($url, PHP_URL_USER) === null;
 	}
 
-	/** @return ?string null when it did not work, the reason is only for the log */
-	public function load(string $url): ?string {
+	/**
+	 * @param array<string, string> $headers
+	 * @return ?string null when it did not work, the reason is only for the log
+	 */
+	public function load(string $url, array $headers = ['Accept' => 'text/html']): ?string {
 		$html = '';
 		// The client has no size limit and ignores "stream". Taking less than offered makes curl stop, and as
 		// this runs after unpacking, a small compressed page cannot grow without end either.
@@ -55,7 +58,7 @@ class RecipePage {
 				'timeout' => self::TIMEOUT,
 				'connect_timeout' => 5,
 				'allow_redirects' => ['max' => 3, 'protocols' => ['http', 'https']],
-				'headers' => ['Accept' => 'text/html'],
+				'headers' => $headers,
 				'sink' => $sink,
 				// Drop the body of a redirect
 				'on_headers' => static function () use (&$html): void {
@@ -64,7 +67,7 @@ class RecipePage {
 			]);
 		} catch (\Exception $e) {
 			// The message and the trace contain the full address
-			$this->logger->info('Recipe page on {host} could not be loaded: {reason}', [
+			$this->logger->info('Page on {host} could not be loaded: {reason}', [
 				'host' => (string)parse_url($url, PHP_URL_HOST),
 				'reason' => $e::class . ' ' . (string)$e->getCode(),
 			]);

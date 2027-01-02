@@ -56,11 +56,29 @@
 				<SuggestField
 					ref="field"
 					v-model="name"
+					class="scan__name"
 					:label="t('mahlzeit', 'Name')"
 					maxlength="255"
 					enterkeyhint="done"
 					:suggestions="suggestions"
+					:showTrailingButton="name !== ''"
+					trailingButtonIcon="close"
+					:trailingButtonLabel="t('mahlzeit', 'Clear')"
+					@trailingButtonClick="name = ''; field?.focus()"
 					@choose="save($event.name)" />
+				<p class="hint" role="status">
+					<template v-if="lookup === 'busy'">
+						{{ t('mahlzeit', 'Looking for the name …') }}
+					</template>
+					<template v-else-if="lookup === 'none' && name === ''">
+						{{ t('mahlzeit', 'No name found, please enter one.') }}
+					</template>
+					<a
+						v-else-if="suggestion !== '' && name === suggestion"
+						:href="`https://world.openfoodfacts.org/product/${code}`"
+						target="_blank"
+						rel="noreferrer">{{ t('mahlzeit', 'Suggestion from Open Food Facts, it can be changed') }}</a>
+				</p>
 				<p class="hint">
 					{{ t('mahlzeit', 'Remembered for the next time. A product can have several barcodes.') }}
 				</p>
@@ -118,6 +136,7 @@ import PantryMessage from './PantryMessage.vue'
 import SuggestField from './SuggestField.vue'
 import { readCode } from './pantry.ts'
 import { chosenPictures } from './pictures.ts'
+import { findProductName } from './productNames.ts'
 import { startScanner } from './scanner.ts'
 import { findMatches, itemHistory } from './suggestions.ts'
 import { useRemembered } from './view.ts'
@@ -141,6 +160,10 @@ const code = ref('')
 const name = ref('')
 /** Is in several places */
 const choice = ref<{ product: Product, changes: Change[] }>()
+/** Open Food Facts is asked for the code */
+const lookup = ref<'' | 'busy' | 'none'>('')
+const suggestion = ref('')
+let asked = 0
 const typed = ref('')
 const wrong = ref(false)
 const failed = ref(false)
@@ -161,6 +184,9 @@ const suggestions = computed<Suggestion[]>(() => {
 function forget() {
 	code.value = ''
 	name.value = ''
+	lookup.value = ''
+	suggestion.value = ''
+	asked++
 	choice.value = undefined
 }
 
@@ -197,6 +223,34 @@ async function count(product: Product, changes: Change[] = []) {
 	question.value?.focus()
 }
 
+/** Nobody has to wait for it, and what was typed in the meantime stays */
+async function suggestName(found: string) {
+	const mine = ++asked
+	// Screen readers only read what changes in a place that is there already
+	await nextTick()
+	lookup.value = 'busy'
+	let answer = ''
+	let isUnknown = false
+	try {
+		answer = await findProductName(found)
+	} catch (error) {
+		isUnknown = (error as { response?: { status?: number } }).response?.status === 404
+	}
+	// Somebody has gone on, maybe even back to the same one
+	if (mine !== asked) {
+		return
+	}
+	lookup.value = isUnknown ? 'none' : ''
+	if (answer !== '' && name.value === '') {
+		name.value = suggestion.value = answer
+		await nextTick()
+		// So typing replaces it
+		if (document.activeElement?.closest('.scan__name')) {
+			field.value?.select()
+		}
+	}
+}
+
 async function read(text: string) {
 	const found = readCode(text)
 	if (found === '') {
@@ -212,6 +266,10 @@ async function read(text: string) {
 		forget()
 		props.pantry.forgetMessage()
 		code.value = found
+		// Shops print their own with a 2 at the start, they mean something else everywhere
+		if (props.pantry.suggesting.value && !/^2\d{12}$/.test(found)) {
+			suggestName(found)
+		}
 		await nextTick()
 		field.value?.focus()
 	}
@@ -325,6 +383,14 @@ video {
 	padding: 12px;
 	border-radius: var(--border-radius-container);
 	background: var(--color-background-dark);
+}
+
+.hint a {
+	text-decoration: underline;
+}
+
+.hint:empty {
+	margin: 0;
 }
 
 .hint {

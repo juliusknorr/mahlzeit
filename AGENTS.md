@@ -40,6 +40,7 @@ Do not claim a suite passes that could not run.
 - Two phones that name the same new product without a connection make two of it. Ids derived from the name would be worse, after renaming they mix up the stock of two products
 - Pantry changes still waiting on a second phone are lost when its account joins a household, like those to categories and shops: their ids may belong to something else there
 - Stocktaking only takes notes, next to the queue in `src/db.ts`: local storage is gone when a session ends. The stock changes in `finishStocktaking`, new products and barcodes are saved at once. A note counts only as long as the stock is what it was then
+- Names for new barcodes: `ProductNames` asks Open Food Facts through `RecipePage::load`, from the server and only with the number and the language. It is only a suggestion in the field, most answers are "not known". They allow 15 requests a minute for one address, so do not ask for more than one barcode at a time
 - `src/scanner.ts` is the same for all browsers, iPhones have none of their own. It needs the camera and wasm allowed in `PageController::index`, and its file in the offline cache (`src/offline.ts`, `resources/service-worker.js`)
 
 ## Week plan
