@@ -6,7 +6,7 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { comeBack, offlineReady, reset, signIn } from './helpers.ts'
+import { api, collected, comeBack, offlineReady, reset, signIn } from './helpers.ts'
 
 const title = (page: Page) => page.getByLabel('Dish', { exact: true })
 const ingredients = (page: Page) => page.getByLabel('Ingredients (optional), one per line')
@@ -171,4 +171,23 @@ test('adds what was searched for, with a preview', async ({ page }) => {
 	await button(page, 'Remove').click()
 	await preview.click()
 	await expect(entries(page)).toHaveText([/Lasagne/])
+})
+
+test('sorts by name or by how often a dish was planned, and remembers it', async ({ page, browser }) => {
+	const dishes = [['Apple pie', '2026-01-01'], ['Pizza', '2026-01-02'], ['Pizza', '2026-01-03'], ['Zucchini soup', '2026-01-04'], ['Zucchini soup', '2026-01-05'], ['Zucchini soup', '2026-01-06']]
+		.map(([title, day]) => ({ title, day, ingredients: '', position: 0 }))
+	const planned = dishes.map((fields) => ({ type: 'dish', id: crypto.randomUUID(), fields }))
+	await api(browser, 'ben', 'POST', 'sync', { changes: [...planned, ...collected([...dishes, { ...dishes[0]!, title: 'Curry' }])] })
+	await signIn(page, 'ben')
+	await openDishes(page)
+	await expect(entries(page)).toContainText(['Apple pie', 'Curry', 'Pizza', 'Zucchini soup'])
+
+	await page.getByRole('button', { name: 'Sort by how often planned' }).click()
+	const often = ['Zucchini soup', 'Pizza', 'Apple pie', 'Curry']
+	await expect(entries(page)).toContainText(often)
+	await page.reload()
+	await expect(entries(page)).toContainText(often)
+
+	await page.getByRole('button', { name: 'Sort by name' }).click()
+	await expect(entries(page)).toContainText(['Apple pie', 'Curry', 'Pizza', 'Zucchini soup'])
 })

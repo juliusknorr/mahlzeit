@@ -121,6 +121,8 @@ OC.L10N.register("mahlzeit", {
 	"No picture found": "Kein Bild gefunden",
 	"Show as list": "Als Liste anzeigen",
 	"Show as tiles": "Als Kacheln anzeigen",
+	"Sort by how often planned": "Nach Häufigkeit sortieren",
+	"Sort by name": "Nach Name sortieren",
 	"Pets": "Haustiere",
 	"Home and garden": "Haus und Garten",
 	"Shop": "Laden",

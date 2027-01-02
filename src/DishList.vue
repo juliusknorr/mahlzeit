@@ -6,12 +6,23 @@
 	<div class="dishes">
 		<div class="head">
 			<h2>{{ t('mahlzeit', 'Dishes') }}</h2>
-			<NcButton class="wide" variant="tertiary" @click="emit('week')">
-				<template #icon>
-					<NcIconSvgWrapper :path="mdiCalendarWeek" />
-				</template>
-				{{ t('mahlzeit', 'Week') }}
-			</NcButton>
+			<div class="head__actions">
+				<NcButton
+					variant="tertiary"
+					:aria-label="order === 'name' ? t('mahlzeit', 'Sort by how often planned') : t('mahlzeit', 'Sort by name')"
+					:title="order === 'name' ? t('mahlzeit', 'Sort by how often planned') : t('mahlzeit', 'Sort by name')"
+					@click="order = order === 'name' ? 'often' : 'name'">
+					<template #icon>
+						<NcIconSvgWrapper :path="order === 'name' ? mdiSortNumericDescending : mdiSortAlphabeticalAscending" />
+					</template>
+				</NcButton>
+				<NcButton class="wide" variant="tertiary" @click="emit('week')">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiCalendarWeek" />
+					</template>
+					{{ t('mahlzeit', 'Week') }}
+				</NcButton>
+			</div>
 		</div>
 		<div class="tools">
 			<NcTextField
@@ -66,7 +77,7 @@
 import type { Store } from './store.ts'
 import type { Dish } from './types.ts'
 
-import { mdiCalendarWeek, mdiPlus } from '@mdi/js'
+import { mdiCalendarWeek, mdiPlus, mdiSortAlphabeticalAscending, mdiSortNumericDescending } from '@mdi/js'
 import { getLanguage, n, t } from '@nextcloud/l10n'
 import { computed, ref, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -74,17 +85,22 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import DishPicture from './DishPicture.vue'
 import { collectDish, dishUses } from './suggestions.ts'
+import { useChoice } from './view.ts'
 import { formatDay } from './week.ts'
 
 const props = defineProps<{ store: Store, today: string }>()
 const emit = defineEmits<{ open: [id: string], create: [], plan: [id: string], week: [] }>()
 
 const search = ref('')
+const order = useChoice('dishes-order', ['name', 'often'])
+const uses = computed(() => dishUses(props.store.dishes.value, props.today))
+/** The number each dish shows */
+const count = ({ title }: Dish) => uses.value.get(title.toLowerCase())?.count ?? 0
 const sorted = computed(() => {
 	const { compare } = new Intl.Collator(getLanguage().replace('_', '-'))
 	return Object.values(props.store.allDishes.value)
 		.filter(({ day, title, deleted }) => day === '' && title !== '' && !deleted)
-		.sort((a, b) => compare(a.title, b.title) || a.id.localeCompare(b.id))
+		.sort((a, b) => (order.value === 'often' ? count(b) - count(a) : 0) || compare(a.title, b.title) || a.id.localeCompare(b.id))
 })
 const shown = computed(() => {
 	const words = search.value.toLowerCase().split(/\s+/)
@@ -96,7 +112,6 @@ const newTitle = computed(() => {
 	return sorted.value.some((dish) => dish.title.toLowerCase() === title.toLowerCase()) ? '' : title
 })
 const field = useTemplateRef('field')
-const uses = computed(() => dishUses(props.store.dishes.value, props.today))
 
 /** The search stays, so the new dish is there to open or to plan */
 function add(event: MouseEvent) {
@@ -129,6 +144,10 @@ function describe({ title }: Dish): string {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+}
+
+.head__actions {
+	display: flex;
 }
 
 h2 {
