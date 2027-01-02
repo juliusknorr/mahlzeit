@@ -158,6 +158,16 @@ class HouseholdServiceTest extends TestCase {
 		$this->assertSame('2027-01-05', array_column($late['dishes'], 'day', 'id')['d']);
 	}
 
+	public function testShopsOfTheJoinedHouseholdCount(): void {
+		$shop = static fn (string $id, string $name): array => ['type' => 'shop', 'id' => $id, 'fields' => ['name' => $name, 'order' => ['household']]];
+		$this->send('anna', $shop('a', 'Drogerie'));
+		$before = $this->send('ben', $shop('b', 'Markt'));
+		$this->join('anna', 'ben');
+		// Ben's second phone was offline all the time
+		$result = $this->sync->sync($this->id('ben'), $before['household'], $before['revision'], [$shop('b', 'Wochenmarkt')]);
+		$this->assertSame(['Drogerie'], array_column($result['shops'], 'name'));
+	}
+
 	public function testOnlyTheInvitedAccountCanAccept(): void {
 		$this->invite('anna', 'ben');
 		$id = $this->service->get($this->id('ben'))['invitations'][0]['id'];

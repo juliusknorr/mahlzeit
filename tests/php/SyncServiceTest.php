@@ -156,6 +156,7 @@ class SyncServiceTest extends TestCase {
 			'day with a line break' => [self::dish('a', ['day' => "2027-01-01\n", 'title' => 'x'])],
 			'day as a number' => [self::dish('a', ['day' => 20270101, 'title' => 'x'])],
 			'leftovers of nothing' => [self::dish('a', ['day' => '2027-01-01', 'leftoversOf' => 'gone'])],
+			'shop without a name' => [['type' => 'shop', 'id' => 'a', 'fields' => ['order' => ['produce']]]],
 			'name is an array' => [self::item('a', ['name' => ['x']])],
 		];
 	}
@@ -165,6 +166,7 @@ class SyncServiceTest extends TestCase {
 		$result = $this->service->sync($this->anna, null, 0, [$change, self::item('good', ['name' => 'Milch'])]);
 		$this->assertSame(['good'], array_column($result['items'], 'id'));
 		$this->assertSame([], $result['dishes']);
+		$this->assertSame([], $result['shops']);
 	}
 
 	public function testPicture(): void {
@@ -242,13 +244,43 @@ class SyncServiceTest extends TestCase {
 		$this->assertTrue($dishes['l']['deleted']);
 	}
 
+	private static function shop(string $id, array $fields): array {
+		return ['type' => 'shop', 'id' => $id, 'fields' => $fields];
+	}
+
+	public function testShops(): void {
+		$first = $this->send($this->anna, self::shop('s', ['name' => ' Drogerie ', 'order' => ['household', 'drinks'], 'off' => ['produce']]), self::shop('t', ['name' => 'Markt']));
+		$shops = array_column($first['shops'], null, 'id');
+		$this->assertSame(['id' => 's', 'name' => 'Drogerie', 'order' => ['household', 'drinks'], 'off' => ['produce'], 'deleted' => false], $shops['s']);
+		$this->assertSame([[], []], [$shops['t']['order'], $shops['t']['off']]);
+
+		$second = $this->service->sync($this->anna, $first['household'], $first['revision'], [self::shop('s', ['off' => []])]);
+		$this->assertSame([['id' => 's', 'name' => 'Drogerie', 'order' => ['household', 'drinks'], 'off' => [], 'deleted' => false]], $second['shops']);
+		$third = $this->service->sync($this->anna, $first['household'], $second['revision'], [self::shop('s', ['deleted' => true])]);
+		$this->assertTrue($third['shops'][0]['deleted']);
+		$this->assertSame([], $this->service->sync($this->anna, $first['household'], $third['revision'], [])['shops']);
+		$this->assertSame([], $this->send($this->ben, self::shop('s', ['deleted' => true]))['shops']);
+	}
+
+	public function testShopsKeepOnlyValidCategories(): void {
+		$shop = $this->send($this->anna, self::shop('s', ['name' => str_repeat('ä', 100), 'order' => ['a', 'a', 'b,c', '', 5, ['d'], null, str_repeat('e', 37), 'f']]))['shops'][0];
+		$this->assertSame(64, mb_strlen($shop['name']));
+		$this->assertSame(['a', 'f'], $shop['order']);
+		// Nonsense in one field leaves it as it was
+		$this->assertSame(['a', 'f'], $this->send($this->anna, self::shop('s', ['order' => 'x']))['shops'][0]['order']);
+
+		$long = array_map(static fn (int $i): string => str_pad((string)$i, 36, 'x'), range(1, 300));
+		$this->assertSame(array_slice($long, 0, 200), $this->send($this->anna, self::shop('s', ['order' => $long]))['shops'][0]['order']);
+	}
+
 	public function testDeletedAccountLeavesNothingBehind(): void {
 		$user = Server::get(IUserManager::class)->createUser($this->anna, uniqid('Aa1!', true));
-		$household = $this->send($this->anna, self::item('a', ['name' => 'Milch']), self::dish('d', ['day' => '2027-01-01', 'title' => 'Lasagne']))['household'];
+		$household = $this->send($this->anna, self::item('a', ['name' => 'Milch']), self::dish('d', ['day' => '2027-01-01', 'title' => 'Lasagne']), self::shop('s', ['name' => 'Drogerie']))['household'];
 		$this->assertSame(1, $this->countRows('mahlzeit_dishes', $household));
+		$this->assertSame(1, $this->countRows('mahlzeit_shops', $household));
 		$user->delete();
 		$this->assertNull(Server::get(HouseholdRepository::class)->findHousehold($this->anna));
-		foreach (['mahlzeit_households', 'mahlzeit_members', 'mahlzeit_items', 'mahlzeit_categories', 'mahlzeit_dishes'] as $table) {
+		foreach (['mahlzeit_households', 'mahlzeit_members', 'mahlzeit_items', 'mahlzeit_categories', 'mahlzeit_dishes', 'mahlzeit_shops'] as $table) {
 			$this->assertSame(0, $this->countRows($table, $household), $table);
 		}
 	}

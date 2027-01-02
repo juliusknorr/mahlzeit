@@ -41,9 +41,20 @@ export interface Dish {
 	deleted: boolean
 }
 
+export interface Shop {
+	id: string
+	name: string
+	/** Ids of the categories, always saved as a whole */
+	order: string[]
+	/** Ids of the categories this shop does not have */
+	off: string[]
+	deleted: boolean
+}
+
 export type Change = { type: 'item', id: string, fields: Partial<Omit<Item, 'id'>> }
 	| { type: 'category', id: string, fields: Partial<Omit<Category, 'id'>> }
 	| { type: 'dish', id: string, fields: Partial<Omit<Dish, 'id'>> }
+	| { type: 'shop', id: string, fields: Partial<Omit<Shop, 'id'>> }
 
 /** A change waiting to be sent. Keys rise with time, so they also keep the order. */
 export type Queued = Change & { key: number }
@@ -55,6 +66,7 @@ export interface Base {
 	items: Record<string, Item>
 	categories: Record<string, Category>
 	dishes: Record<string, Dish>
+	shops: Record<string, Shop>
 }
 
 export interface SyncResponse {
@@ -66,4 +78,6 @@ export interface SyncResponse {
 	categories: Category[]
 	/** Missing when the server still has the version without the week plan */
 	dishes?: Dish[]
+	/** Missing when the server still has a version without shops */
+	shops?: Shop[]
 }

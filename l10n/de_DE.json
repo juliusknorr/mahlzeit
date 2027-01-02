@@ -107,7 +107,18 @@
 		"Show as list": "Als Liste anzeigen",
 		"Show as tiles": "Als Kacheln anzeigen",
 		"Pets": "Haustiere",
-		"Home and garden": "Haus und Garten"
+		"Home and garden": "Haus und Garten",
+		"Shop": "Laden",
+		"Name of the shop": "Name des Ladens",
+		"Remove shop": "Laden entfernen",
+		"New shop": "Neuer Laden",
+		"Add shop": "Laden hinzufügen",
+		"Supermarket": "Supermarkt",
+		"Not in this shop": "Nicht in diesem Laden",
+		"Every shop has its own order, the shopping list stays the same.": "Jeder Laden hat eine eigene Reihenfolge, die Einkaufsliste bleibt dieselbe.",
+		"Names, new and removed categories count for all shops.": "Namen, neue und entfernte Kategorien gelten für alle Läden.",
+		"Switch on {name} for this shop": "{name} für diesen Laden einschalten",
+		"Switch off {name} for this shop": "{name} für diesen Laden ausschalten"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

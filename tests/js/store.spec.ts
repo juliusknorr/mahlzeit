@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Change, Dish, SyncResponse } from '../../src/types.ts'
+import type { Change, Dish, Shop, SyncResponse } from '../../src/types.ts'
 
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -16,9 +16,9 @@ type Row = Record<string, unknown> & { id: string, revision: number }
 class FakeServer {
 	household = '1'
 	revision = 1
-	rows = { item: new Map<string, Row>(), category: new Map<string, Row>(), dish: new Map<string, Row>() }
-	/** Like the version without the week plan */
-	old = false
+	rows = { item: new Map<string, Row>(), category: new Map<string, Row>(), dish: new Map<string, Row>(), shop: new Map<string, Row>() }
+	/** Types an older version does not know */
+	skips: Change['type'][] = []
 	requests: number[] = []
 	/** Throws before or after saving */
 	failure?: { when: 'before' | 'after', error: unknown }
@@ -39,17 +39,17 @@ class FakeServer {
 			this.revision++
 		}
 		for (const { type, id, fields } of changes) {
-			if (this.old && type === 'dish') {
+			if (this.skips.includes(type)) {
 				continue
 			}
-			const empty = type === 'dish' ? { day: '', position: 0, title: '', ingredients: '', leftoversOf: '', deleted: false } : type === 'item' ? { name: '', amount: '', categoryId: '', done: false, createdAt: 0, deleted: false } : { name: '', position: 0, deleted: false }
+			const empty = type === 'shop' ? { name: '', order: [], off: [], deleted: false } : type === 'dish' ? { day: '', position: 0, title: '', ingredients: '', leftoversOf: '', deleted: false } : type === 'item' ? { name: '', amount: '', categoryId: '', done: false, createdAt: 0, deleted: false } : { name: '', position: 0, deleted: false }
 			this.rows[type].set(id, { ...empty, ...this.rows[type].get(id), ...fields, id, revision: this.revision })
 		}
 		if (failure?.when === 'after') {
 			throw failure.error
 		}
 		const newer = (type: Change['type']) => [...this.rows[type].values()].filter(({ revision }) => revision > since)
-		return { household: this.household, revision: this.revision, reset: since === 0, items: newer('item'), categories: newer('category'), ...(this.old ? {} : { dishes: newer('dish') }) } as unknown as SyncResponse
+		return { household: this.household, revision: this.revision, reset: since === 0, items: newer('item'), categories: newer('category'), ...(this.skips.includes('dish') ? {} : { dishes: newer('dish') }), ...(this.skips.includes('shop') ? {} : { shops: newer('shop') }) } as unknown as SyncResponse
 	}
 }
 
@@ -192,7 +192,7 @@ describe('store', () => {
 
 		it('keeps dishes waiting while the server has the previous version', async () => {
 			const store = device()
-			server.old = true
+			server.skips = ['dish', 'shop']
 			await store.change(add('milk'), dish('pizza'))
 			expect(names(store)).toEqual(['milk'])
 			expect(ids(store)).toEqual(['pizza'])
@@ -200,10 +200,39 @@ describe('store', () => {
 			expect(store.pending.value).toBe(1)
 			await store.change(...Array.from({ length: 250 }, (_, i) => dish(`dish-${i}`)))
 
-			server.old = false
+			server.skips = []
 			await store.sync()
 			expect(store.pending.value).toBe(0)
 			expect(server.rows.dish.size).toBe(251)
+		})
+	})
+
+	describe('shops', () => {
+		const shop = (id: string, fields: Partial<Shop> = {}): Change => ({ type: 'shop', id, fields: { name: id, ...fields } })
+
+		it('brings shops to the other device, the last order wins as a whole', async () => {
+			const [a, b] = [device(), device()]
+			await a.change(shop('drugstore', { order: ['soap', 'fruit'] }))
+			await b.sync()
+			await b.change({ type: 'shop', id: 'drugstore', fields: { order: ['fruit', 'soap'] } })
+			await a.change({ type: 'shop', id: 'drugstore', fields: { off: ['fruit'] } })
+			expect(a.shops.value).toMatchObject([{ name: 'drugstore', order: ['fruit', 'soap'], off: ['fruit'] }])
+			await b.change({ type: 'shop', id: 'drugstore', fields: { deleted: true } })
+			await a.sync()
+			expect(a.shops.value).toEqual([])
+		})
+
+		it('keeps shops waiting while the server has the previous version', async () => {
+			const store = device()
+			server.skips = ['shop']
+			await store.change(shop('drugstore'), { type: 'dish', id: 'pizza', fields: { day: '2027-01-01', title: 'pizza' } })
+			expect(store.shops.value).toHaveLength(1)
+			expect(store.status.value).toBe('ok')
+			expect(store.pending.value).toBe(1)
+			server.skips = []
+			await store.sync()
+			expect(store.pending.value).toBe(0)
+			expect(server.rows.shop.size).toBe(1)
 		})
 	})
 
@@ -235,11 +264,11 @@ describe('store', () => {
 			expect(names(other)).toEqual([])
 		})
 
-		it('fetches the dishes that the previous version has skipped', async () => {
+		it.each([[['shops']], [['dishes', 'shops']]])('fetches the %s that an earlier version has skipped', async (skipped) => {
 			const db = await openDatabase('anna')
-			await device(db).change(add('milk'), { type: 'dish', id: 'pizza', fields: { day: '2027-01-01', title: 'pizza' } })
+			await device(db).change(add('milk'), { type: 'dish', id: 'pizza', fields: { day: '2027-01-01', title: 'pizza' } }, { type: 'shop', id: 'drugstore', fields: { name: 'drugstore' } })
 			const { base } = await db.load()
-			await db.commit({ household: base.household, revision: base.revision, items: base.items, categories: base.categories } as typeof base, [])
+			await db.commit(Object.fromEntries(Object.entries(base).filter(([key]) => !skipped.includes(key))) as unknown as typeof base, [])
 
 			const store = device(await openDatabase('anna'))
 			await store.load()
@@ -247,6 +276,7 @@ describe('store', () => {
 			expect(store.ready.value).toBe(true)
 			await store.sync()
 			expect(store.dishes.value).toHaveLength(1)
+			expect(store.shops.value).toHaveLength(1)
 		})
 
 		it('sends what another tab has left behind', async () => {

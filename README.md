@@ -7,6 +7,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - Week plan: the next 7 or 14 days, several dishes per day, moved by drag and drop (press and hold on a phone)
 - Ingredients of a dish go to the shopping list with one tap, leftovers can be planned for another day
 - Shopping list, grouped by category in the order of your store
+- Several shops, each with its own order of the categories. Every device remembers which shop it is in
 - "2 kg potatoes" is split into item and amount
 - Suggests what was bought before while typing, and has buttons for what is bought often
 - Suggests dishes planned before, with their ingredients

@@ -14,13 +14,14 @@ export const SYNC = '/ocs/v2.php/apps/mahlzeit/api/v1/sync'
 export const field = (page: Page) => page.getByLabel(/^(Add an item|Artikel hinzufügen)$/)
 export const group = (page: Page, name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
 
-/** Empties list and week of an account and what it has bought, so every test starts the same */
+/** Empties list and week of an account, removes its shops and what it has bought, so every test starts the same */
 export async function reset(browser: Browser, user: string) {
 	const context = await browser.newContext({ extraHTTPHeaders: headers(user) })
 	const { ocs } = await (await context.request.post(SYNC, { data: {} })).json()
 	const changes = [
 		...ocs.data.items.filter((item: { deleted: boolean, done: boolean }) => !item.deleted || item.done).map(({ id }: { id: string }) => ({ type: 'item', id, fields: { deleted: true, done: false } })),
 		...ocs.data.dishes.filter((dish: { deleted: boolean }) => !dish.deleted).map(({ id }: { id: string }) => ({ type: 'dish', id, fields: { deleted: true } })),
+		...ocs.data.shops.filter((shop: { deleted: boolean }) => !shop.deleted).map(({ id }: { id: string }) => ({ type: 'shop', id, fields: { deleted: true } })),
 	]
 	// The server takes 200 changes at once
 	for (let start = 0; start < changes.length; start += 200) {

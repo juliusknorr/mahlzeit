@@ -37,6 +37,8 @@
 			</div>
 		</div>
 
+		<ShopSelect v-if="shops.current.value" class="list__shop" :shops="shops" />
+
 		<QuickAdd :store="store" />
 
 		<section v-for="group in groups" :key="group.id">
@@ -87,6 +89,7 @@
 </template>
 
 <script setup lang="ts">
+import type { Shops } from './shops.ts'
 import type { Store } from './store.ts'
 import type { Item } from './types.ts'
 
@@ -98,11 +101,12 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import ListItem from './ListItem.vue'
 import QuickAdd from './QuickAdd.vue'
+import ShopSelect from './ShopSelect.vue'
 import { categoryIcon } from './icons.ts'
 import { chosenPictures } from './pictures.ts'
 import { useChoice } from './view.ts'
 
-const props = defineProps<{ store: Store, shared: boolean }>()
+const props = defineProps<{ store: Store, shops: Shops, shared: boolean }>()
 /** Id of an item, "order" or "share" */
 const emit = defineEmits<{ open: [id: string] }>()
 
@@ -113,11 +117,15 @@ const pictures = computed(() => chosenPictures(props.store.allItems.value))
 const done = computed(() => props.store.items.value.filter((item) => item.done))
 const groups = computed(() => {
 	const open = props.store.items.value.filter((item) => !item.done)
-	const categories = props.store.categories.value
+	const categories = props.shops.categories.value
+	const off = props.shops.off.value
 	const ids = new Set(categories.map(({ id }) => id))
+	const inCategory = (category: string) => open.filter((item) => item.categoryId === category)
 	return [
-		...categories.map(({ id, name }) => ({ id, name, items: open.filter((item) => item.categoryId === id) })),
+		...categories.filter(({ id }) => !off.has(id)).map(({ id, name }) => ({ id, name, items: inCategory(id) })),
 		{ id: '', name: t('mahlzeit', 'Other'), items: open.filter((item) => !ids.has(item.categoryId)) },
+		// No category can have this id
+		{ id: '!off', name: t('mahlzeit', 'Not in this shop'), items: categories.filter(({ id }) => off.has(id)).flatMap(({ id }) => inCategory(id)) },
 	].filter(({ items }) => items.length > 0)
 })
 /** Also of a removed dish, so it stays clear why the item is there */
@@ -149,6 +157,11 @@ function clear() {
 .list__head h2 {
 	margin: 0;
 	font-size: 22px;
+}
+
+.list__shop {
+	max-width: 320px;
+	margin-block: 4px 12px;
 }
 
 h3 {

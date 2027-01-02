@@ -4,7 +4,7 @@
  */
 
 import type { Database } from './db.ts'
-import type { Base, Category, Change, Dish, Item, Queued, SyncResponse } from './types.ts'
+import type { Base, Category, Change, Dish, Item, Queued, Shop, SyncResponse } from './types.ts'
 
 import { computed, ref, shallowRef } from 'vue'
 import { emptyBase } from './db.ts'
@@ -14,6 +14,9 @@ const MAX_CHANGES = 200
 const NEW_ITEM: Item = { id: '', name: '', amount: '', categoryId: '', dishId: '', done: false, picture: '', createdAt: 0, deleted: false }
 const NEW_CATEGORY: Category = { id: '', name: '', position: 0, deleted: false }
 const NEW_DISH: Dish = { id: '', day: '', position: 0, title: '', ingredients: '', url: '', leftoversOf: '', deleted: false }
+const NEW_SHOP: Shop = { id: '', name: '', order: [], off: [], deleted: false }
+/** Where the answer of the server has the entries of a type */
+const ANSWERS = { item: 'items', category: 'categories', dish: 'dishes', shop: 'shops' } as const
 
 export type Status = 'ok' | 'offline' | 'signedOut' | 'error'
 
@@ -41,6 +44,7 @@ export function applyResponse(base: Base, response: SyncResponse): Base {
 		items: { ...start.items, ...Object.fromEntries(response.items.map((item) => [item.id, item])) },
 		categories: { ...start.categories, ...Object.fromEntries(response.categories.map((category) => [category.id, category])) },
 		dishes: { ...start.dishes, ...Object.fromEntries((response.dishes ?? []).map((dish) => [dish.id, dish])) },
+		shops: { ...start.shops, ...Object.fromEntries((response.shops ?? []).map((shop) => [shop.id, shop])) },
 	}
 }
 
@@ -50,20 +54,23 @@ export function applyResponse(base: Base, response: SyncResponse): Base {
  * @param base confirmed state
  * @param queue waiting changes
  */
-export function project(base: Base, queue: Queued[]): Pick<Base, 'items' | 'categories' | 'dishes'> {
+export function project(base: Base, queue: Queued[]): Pick<Base, 'items' | 'categories' | 'dishes' | 'shops'> {
 	const items = { ...base.items }
 	const categories = { ...base.categories }
 	const dishes = { ...base.dishes }
+	const shops = { ...base.shops }
 	for (const change of queue) {
 		if (change.type === 'item') {
 			items[change.id] = { ...(items[change.id] ?? NEW_ITEM), ...change.fields, id: change.id }
 		} else if (change.type === 'dish') {
 			dishes[change.id] = { ...(dishes[change.id] ?? NEW_DISH), ...change.fields, id: change.id }
+		} else if (change.type === 'shop') {
+			shops[change.id] = { ...(shops[change.id] ?? NEW_SHOP), ...change.fields, id: change.id }
 		} else {
 			categories[change.id] = { ...(categories[change.id] ?? NEW_CATEGORY), ...change.fields, id: change.id }
 		}
 	}
-	return { items, categories, dishes }
+	return { items, categories, dishes, shops }
 }
 
 /**
@@ -96,6 +103,7 @@ export function createStore(options: Options) {
 	const dishes = computed<Dish[]>(() => Object.values(allDishes.value)
 		.filter(({ day, deleted, leftoversOf }) => day !== '' && !deleted && (leftoversOf === '' || allDishes.value[leftoversOf]?.deleted === false))
 		.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id)))
+	const shops = computed<Shop[]>(() => Object.values(view.value.shops).filter(({ name, deleted }) => name !== '' && !deleted))
 	const pending = computed(() => queue.value.length)
 
 	/** Reads what this or another tab has stored */
@@ -133,8 +141,8 @@ export function createStore(options: Options) {
 				since: stored.base.revision,
 				changes: batch.map(({ type, id, fields }) => ({ type, id, fields }) as Change),
 			})
-			// A server without the week plan skips dishes, they wait until it is updated
-			const sent = batch.filter(({ type }) => type !== 'dish' || response.dishes).map(({ key }) => key)
+			// An older server skips dishes or shops, they wait until it is updated
+			const sent = batch.filter(({ type }) => response[ANSWERS[type]]).map(({ key }) => key)
 			const confirmed = applyResponse(stored.base, response)
 			await db.commit(confirmed, sent)
 			base.value = confirmed
@@ -168,7 +176,7 @@ export function createStore(options: Options) {
 		return running
 	}
 
-	return { allItems, items, categories, allDishes, dishes, pending, status, ready, load, change, sync }
+	return { allItems, items, categories, allDishes, dishes, shops, pending, status, ready, load, change, sync }
 }
 
 export type Store = ReturnType<typeof createStore>

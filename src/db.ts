@@ -21,17 +21,19 @@ export interface Database {
 
 /** A state without anything in it, before the first sync */
 export function emptyBase(): Base {
-	return { household: null, revision: 0, items: {}, categories: {}, dishes: {} }
+	return { household: null, revision: 0, items: {}, categories: {}, dishes: {}, shops: {} }
 }
 
 /**
- * The version without the week plan stored no dishes, although it has seen their revisions. Everything is
- * fetched again then, and until that has worked the list stays as it is.
+ * A version that does not know dishes or shops stored none, although it has seen their revisions. Everything
+ * is fetched again then, and until that has worked the list stays as it is.
  *
  * @param stored what is on the device
  */
 function upgradeBase(stored?: Partial<Base>): Base {
-	return { ...emptyBase(), ...stored, ...(stored?.dishes ? {} : { revision: 0 }) }
+	const empty = emptyBase()
+	const complete = stored !== undefined && Object.keys(empty).every((key) => key in stored)
+	return { ...empty, ...stored, ...(complete ? {} : { revision: 0 }) }
 }
 
 /** Used when the browser offers no storage (private window): works, but forgets on reload */

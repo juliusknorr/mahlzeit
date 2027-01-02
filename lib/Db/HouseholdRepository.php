@@ -16,13 +16,13 @@ use OCP\IDBConnection;
  * Plain query builder instead of entities: the sync reads "everything newer than a revision"
  * from tables with a composite key, which neither QBMapper nor the ORM of Nextcloud 35 support.
  *
- * @psalm-type Table = 'mahlzeit_items'|'mahlzeit_categories'|'mahlzeit_dishes'
+ * @psalm-type Table = 'mahlzeit_items'|'mahlzeit_categories'|'mahlzeit_dishes'|'mahlzeit_shops'
  * @psalm-type Invitation = array{id: int, household: int, userId: string, invitedBy: string}
  * @psalm-type PlannedDish = array{id: string, day: string, title: string, ingredients: string, url: string, original: ?string}
  */
 class HouseholdRepository {
 	/** @var list<Table> */
-	private const array TABLES = ['mahlzeit_items', 'mahlzeit_categories', 'mahlzeit_dishes'];
+	private const array TABLES = ['mahlzeit_items', 'mahlzeit_categories', 'mahlzeit_dishes', 'mahlzeit_shops'];
 
 	public function __construct(
 		private IDBConnection $db,
