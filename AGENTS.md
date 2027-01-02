@@ -43,7 +43,7 @@ Do not claim a suite passes that could not run.
 - `SyncService::copyPantry` is the only place that adds packs up, it runs once in the transaction of joining
 - Two phones that name the same new product without a connection make two of it. Ids derived from the name would be worse, after renaming they mix up the stock of two products
 - Pantry changes still waiting on a second phone are lost when its account joins a household, like those to categories and shops: their ids may belong to something else there
-- Stocktaking only takes notes, next to the queue in `src/db.ts`: local storage is gone when a session ends. The stock changes in `finishStocktaking`, new products and barcodes are saved at once. A note counts only as long as the stock is what it was then
+- Stocktaking only takes notes, next to the queue in `src/db.ts`. The stock changes in `finishStocktaking`, new products and barcodes are saved at once. A note counts only as long as the stock is what it was then
 - Names for new barcodes: `ProductNames` asks Open Food Facts through `RecipePage::load`, from the server and only with the number and the language. It is only a suggestion in the field, most answers are "not known". They allow 15 requests a minute for one address, so do not ask for more than one barcode at a time
 - `src/scanner.ts` is the same for all browsers, iPhones have none of their own. It needs the camera and wasm allowed in `PageController::index`, and its file in the offline cache (`src/offline.ts`, `resources/service-worker.js`)
 
@@ -80,7 +80,7 @@ Do not claim a suite passes that could not run.
 - Texts go through `t()` or `$this->l->t()`. Add the German text to `l10n/de.json`, then `npm run l10n` (the other files in `l10n/` are generated). Avoid "du" and "Sie"
 - Starter category ids in `SyncService` and the words in `src/categories.ts` belong together
 - Migrations that ran on a server are never changed, add a new one and raise the version
-- `src/db.ts` protects the database from the cleanup Nextcloud does when a session ends. A browser test covers it
+- `src/db.ts` protects the database and our local storage from the cleanup Nextcloud does when a session ends. Browser tests cover it
 
 ## Known debt
 - Removed rows are never purged yet

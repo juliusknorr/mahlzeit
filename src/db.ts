@@ -86,11 +86,16 @@ function open(name: string): Promise<IDBDatabase> {
 }
 
 /**
- * When a session has ended, Nextcloud deletes all databases of the browser and opens the login page
- * (checkLoginStatus in core/src/session). That would also delete changes that are not sent yet, so it
- * does not get to see ours. Signing out on purpose still removes everything.
+ * When a session has ended, Nextcloud deletes all databases and the local storage of the browser and opens the
+ * login page (wipeBrowserStorages in core/src/utils/xhr-request.js). That would also delete changes that are not
+ * sent yet and what src/view.ts remembers, so it does not get to see ours. Signing out on purpose still removes
+ * everything.
  */
-export function protectDatabases() {
+export function protectStorage() {
+	Storage.prototype.clear = function() {
+		Object.keys(this).filter((key) => !key.startsWith(PREFIX)).forEach((key) => this.removeItem(key))
+	}
+
 	const databases = globalThis.indexedDB?.databases?.bind(indexedDB)
 	if (databases) {
 		indexedDB.databases = async () => (await databases()).filter(({ name }) => !name?.startsWith(PREFIX))

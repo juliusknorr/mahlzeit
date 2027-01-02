@@ -12,7 +12,7 @@ import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
 import { createApp, watch } from 'vue'
 import App from './App.vue'
-import { openDatabase, protectDatabases } from './db.ts'
+import { openDatabase, protectStorage } from './db.ts'
 import { createHousehold } from './household.ts'
 import { countEchoes, keepFresh } from './live.ts'
 import { enableOffline } from './offline.ts'
@@ -28,7 +28,7 @@ if (search !== '') {
 }
 // Before the page has loaded, that is when browsers read it
 linkManifest()
-protectDatabases()
+protectStorage()
 performance.setResourceTimingBufferSize(1000)
 
 const userId = getCurrentUser()!.uid

@@ -6,7 +6,7 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { api, offlineReady, PAGE, reset, signIn } from './helpers.ts'
+import { api, comeBack, offlineReady, PAGE, PASSWORD, reset, signIn } from './helpers.ts'
 
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true })
 
@@ -47,5 +47,23 @@ test('every view has its own address', async ({ page, context, browser }) => {
 	await offlineReady(page)
 	await context.setOffline(true)
 	await page.goto(`${PAGE}dishes`)
+	await expectView(page, 'dishes', 'Dishes')
+})
+
+test('the start address leads to the last view also after the session has ended', async ({ page, context }) => {
+	await page.setViewportSize({ width: 1280, height: 800 })
+	await signIn(page, 'ben')
+	await page.setViewportSize({ width: 390, height: 800 })
+	await tab(page, 'Dishes').click()
+	await expectView(page, 'dishes', 'Dishes')
+
+	await context.clearCookies()
+	await comeBack(page)
+	await page.waitForURL(/\/login/)
+	// Closed here and opened again from the home screen
+	await page.goto(PAGE)
+	await page.locator('#user').fill('ben')
+	await page.locator('#password').fill(PASSWORD)
+	await page.locator('button[type="submit"]').click()
 	await expectView(page, 'dishes', 'Dishes')
 })
