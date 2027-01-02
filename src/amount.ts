@@ -97,10 +97,10 @@ const UNITS = [
 // Recipe pages write "Zehe(n)", "Zehe/n", "Pck." and "2 TL, gestr. Backpulver"
 const LEVEL = '(?:gestr(?:\\.|ichene?[rn]?)|geh(?:\\.|äufte?[rn]?)|heaped|level)'
 const SIZE = '(?:kleine?[rns]?|große?[rns]?|small|large)'
-const UNIT = `(?:(?:${LEVEL}|${SIZE})\\s+)?(?:${UNITS})(?:\\.|\\(\\p{L}{1,2}\\)|/\\p{L}{1,2})?(?:,?\\s${LEVEL})?(?=[\\s)])`
-const NUMBER = '(?:\\d+(?:[.,/⁄]\\d+)*(?:\\s+\\d+[/⁄]\\d+(?!\\d)|\\s*[½¼¾⅓⅔⅛])?|[½¼¾⅓⅔⅛])'
-const RANGE = `${NUMBER}(?:\\s*(?:[-–]|bis\\s|to\\s)\\s*${NUMBER})?`
-const MEASURE = `${RANGE}[\\s-]*${UNIT}`
+export const UNIT = `(?:(?:${LEVEL}|${SIZE})\\s+)?(?:${UNITS})(?:\\.|\\(\\p{L}{1,2}\\)|/\\p{L}{1,2})?(?:,?\\s${LEVEL})?(?=[\\s)])`
+export const NUMBER = '(?:\\d+(?:[.,/⁄]\\d+)*(?:\\s+\\d+[/⁄]\\d+(?!\\d)|\\s*[½¼¾⅓⅔⅛])?|[½¼¾⅓⅔⅛])'
+export const RANGE = `${NUMBER}(?:\\s*(?:[-–]|bis\\s|to\\s)\\s*${NUMBER})?`
+export const MEASURE = `${RANGE}[\\s-]*${UNIT}`
 const AMOUNT = new RegExp('^('
 	+ '(?:(?:ca\\.?|circa|etwa|about)\\s+)?'
 	// "500 g", "2 x 400 g"
@@ -112,7 +112,8 @@ const AMOUNT = new RegExp('^('
 	+ ')\\s+(?:of\\s+)?(\\S.*)$', 'iu')
 
 /**
- * "500 g flour" becomes name and amount. The amount stays text, nothing is ever calculated with it.
+ * "500 g flour" becomes name and amount. The amount stays text. Only src/servings.ts calculates
+ * with it, where it is sure what the number means.
  *
  * @param text one line as typed
  */

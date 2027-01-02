@@ -196,7 +196,7 @@ class SyncServiceTest extends TestCase {
 	public function testSavesAndMovesADish(): void {
 		$first = $this->send($this->anna, self::dish('d', ['day' => '2027-01-01', 'position' => 1, 'title' => ' Lasagne ', 'ingredients' => "500 g Hack\nKäse\n", 'url' => 'https://example.com/lasagne']));
 		$this->assertSame([[
-			'id' => 'd', 'day' => '2027-01-01', 'position' => 1.0, 'title' => 'Lasagne', 'ingredients' => "500 g Hack\nKäse", 'url' => 'https://example.com/lasagne', 'leftoversOf' => '', 'deleted' => false,
+			'id' => 'd', 'day' => '2027-01-01', 'position' => 1.0, 'title' => 'Lasagne', 'ingredients' => "500 g Hack\nKäse", 'servings' => 0, 'url' => 'https://example.com/lasagne', 'leftoversOf' => '', 'deleted' => false,
 		]], $first['dishes']);
 
 		$second = $this->service->sync($this->anna, $first['household'], $first['revision'], [self::dish('d', ['day' => '2028-02-29', 'position' => 1.5])]);
@@ -207,6 +207,21 @@ class SyncServiceTest extends TestCase {
 		$third = $this->send($this->anna, self::dish('d', ['day' => '2027-13-01', 'position' => INF, 'title' => '', 'url' => 'javascript:alert(1)']));
 		$this->assertSame($second['dishes'], $third['dishes']);
 		$this->assertSame('', $this->send($this->anna, self::dish('d', ['url' => '']))['dishes'][0]['url']);
+	}
+
+	public function testKeepsWhatTheIngredientsAreFor(): void {
+		$servings = fn (array $fields): int => $this->send($this->anna, self::dish('d', $fields))['dishes'][0]['servings'];
+		$this->assertSame(4, $servings(['day' => '2027-01-01', 'title' => 'Lasagne', 'ingredients' => '500 g Hack', 'servings' => 4]));
+		$this->assertSame(4, $servings(['title' => 'Lasagne al forno']));
+		foreach ([-1, 100, 2.5, '2', null, true, [2]] as $nonsense) {
+			$this->assertSame(4, $servings(['servings' => $nonsense]));
+		}
+		$this->assertSame(99, $servings(['servings' => 99]));
+		$this->assertSame(0, $servings(['servings' => 0]));
+
+		$this->assertSame(2, $servings(['ingredients' => '250 g Hack', 'servings' => 2]));
+		// From a version that does not know servings
+		$this->assertSame(0, $servings(['ingredients' => '1 kg Hack']));
 	}
 
 	public function testAccountsDoNotSeeEachOthersDishes(): void {
