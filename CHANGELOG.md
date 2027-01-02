@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Dishes have their own page: search them, change them and plan them again
+- Changes to a planned dish count for that day, unless they are kept for next time
+- Dishes show a picture that fits their name
+
 ## 0.7.1
 
 - Removing a shop asks first
