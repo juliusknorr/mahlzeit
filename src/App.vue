@@ -138,7 +138,7 @@ const statusText = computed(() => {
 })
 
 function create(day: string, { title, url }: Share = { title: '', url: '' }) {
-	draft.value = { id: createId(), day, position: 0, title, ingredients: '', url, leftoversOf: '', deleted: false }
+	draft.value = { id: createId(), day, position: 0, title, ingredients: '', servings: 0, url, leftoversOf: '', deleted: false }
 	selected.value = draft.value.id
 }
 

@@ -22,7 +22,7 @@ use OCP\IL10N;
  *
  * @psalm-type MahlzeitItem = array{id: string, name: string, amount: string, categoryId: string, dishId: string, picture: string, done: bool, createdAt: int, deleted: bool}
  * @psalm-type MahlzeitCategory = array{id: string, name: string, position: float, deleted: bool}
- * @psalm-type MahlzeitDish = array{id: string, day: string, position: float, title: string, ingredients: string, url: string, leftoversOf: string, deleted: bool}
+ * @psalm-type MahlzeitDish = array{id: string, day: string, position: float, title: string, ingredients: string, servings: int, url: string, leftoversOf: string, deleted: bool}
  * @psalm-type MahlzeitShop = array{id: string, name: string, order: list<string>, off: list<string>, deleted: bool}
  * @psalm-type MahlzeitSync = array{household: string, revision: int, reset: bool, items: list<MahlzeitItem>, categories: list<MahlzeitCategory>, dishes: list<MahlzeitDish>, shops: list<MahlzeitShop>}
  */
@@ -37,6 +37,9 @@ class SyncService {
 
 	/** Per shop, further ones are shown at the end */
 	private const int MAX_CATEGORIES = 200;
+
+	/** Also in src/servings.ts */
+	private const int MAX_SERVINGS = 99;
 
 	public function __construct(
 		private HouseholdRepository $repository,
@@ -129,6 +132,7 @@ class SyncService {
 				'position' => (float)$dish['position'],
 				'title' => (string)$dish['title'],
 				'ingredients' => (string)$dish['ingredients'],
+				'servings' => (int)$dish['servings'],
 				'url' => (string)$dish['url'],
 				'leftovers_of' => (string)$dish['leftovers_of'],
 				'revision' => $revision,
@@ -280,6 +284,13 @@ class SyncService {
 		}
 		if (is_string($fields['ingredients'] ?? null)) {
 			$values['ingredients'] = mb_substr(trim($fields['ingredients']), 0, self::MAX_INGREDIENTS);
+			// A version that does not know servings may have entered another recipe, the old number would be wrong
+			$values['servings'] = 0;
+		}
+		// What the ingredients are written for, 0 for unknown
+		$servings = $fields['servings'] ?? null;
+		if (is_int($servings) && $servings >= 0 && $servings <= self::MAX_SERVINGS) {
+			$values['servings'] = $servings;
 		}
 		// Becomes a link for everybody in the household
 		$url = $fields['url'] ?? null;
@@ -352,6 +363,7 @@ class SyncService {
 			'position' => (float)$row['position'],
 			'title' => (string)$row['title'],
 			'ingredients' => (string)$row['ingredients'],
+			'servings' => (int)$row['servings'],
 			'url' => (string)$row['url'],
 			'leftoversOf' => (string)$row['leftovers_of'],
 			'deleted' => $row['deleted_at'] !== null,

@@ -14,6 +14,7 @@ Week plan and shopping list for a household, as a Nextcloud app.
 - Has ideas for a day without a dish: what was not on the plan for two weeks
 - Takes title and ingredients from a recipe link, or from the [Cookbook](https://github.com/nextcloud/cookbook) app if it is installed. The link stays with the dish
 - On Android the installed app is offered under "Share" in the browser: a shared recipe becomes a new dish on the next free day
+- Adjusts the ingredients to the number of servings and shows what was rounded or could not be adjusted
 - The category is guessed (English and German) and remembered when you change it
 - Works without a connection: changes are kept on the device and sent later
 - Shared with other Nextcloud accounts: invite somebody, everybody sees and changes the same week plan and list

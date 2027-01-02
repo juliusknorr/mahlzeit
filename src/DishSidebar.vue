@@ -85,7 +85,7 @@
 					<NcButton variant="primary" @click="replaceIngredients">
 						{{ t('mahlzeit', 'Replace') }}
 					</NcButton>
-					<NcButton @click="offered = ''">
+					<NcButton @click="offered = undefined">
 						{{ t('mahlzeit', 'Keep') }}
 					</NcButton>
 				</div>
@@ -106,6 +106,61 @@
 				resize="vertical"
 				:maxlength="MAX_INGREDIENTS"
 				@change="save" />
+			<div
+				v-if="!original && ingredients.trim() !== ''"
+				class="servings"
+				role="group"
+				:aria-label="t('mahlzeit', 'Servings')">
+				<NcTextField
+					v-if="asking"
+					ref="servingsField"
+					type="number"
+					min="1"
+					:max="MAX_SERVINGS"
+					inputmode="numeric"
+					:modelValue="servings || ''"
+					:label="t('mahlzeit', 'The ingredients are for this many servings')"
+					@update:modelValue="typeServings"
+					@change="asking = false; save()"
+					@blur="asking = false"
+					@keydown.enter.prevent="asking = false; save()" />
+				<template v-else-if="servings">
+					<NcButton
+						:aria-label="t('mahlzeit', 'Fewer servings')"
+						:disabled="servings === 1"
+						@click="scale(servings - 1)">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiMinus" />
+						</template>
+					</NcButton>
+					<output>{{ n('mahlzeit', '%n serving', '%n servings', servings) }}</output>
+					<NcButton
+						:aria-label="t('mahlzeit', 'More servings')"
+						:disabled="servings === MAX_SERVINGS"
+						@click="scale(servings + 1)">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiPlus" />
+						</template>
+					</NcButton>
+					<NcButton
+						variant="tertiary"
+						:aria-label="t('mahlzeit', 'Correct the number, amounts stay')"
+						:title="t('mahlzeit', 'Correct the number, amounts stay')"
+						@click="ask">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiPencilOutline" />
+						</template>
+					</NcButton>
+				</template>
+				<NcButton v-else variant="tertiary" @click="ask">
+					{{ t('mahlzeit', 'Set servings') }}
+				</NcButton>
+				<div class="servings__notes" role="status">
+					<p v-for="text in scalingNotes" :key="text">
+						{{ text }}
+					</p>
+				</div>
+			</div>
 			<NcButton
 				type="submit"
 				variant="primary"
@@ -138,20 +193,23 @@
 
 <script setup lang="ts">
 import type { Recipe } from './recipe.ts'
+import type { ScaledLine } from './servings.ts'
 import type { Store } from './store.ts'
 import type { Dish } from './types.ts'
 
-import { mdiOpenInNew } from '@mdi/js'
-import { t } from '@nextcloud/l10n'
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { mdiMinus, mdiOpenInNew, mdiPencilOutline, mdiPlus } from '@mdi/js'
+import { getLanguage, n, t } from '@nextcloud/l10n'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
+import NcTextField from '@nextcloud/vue/components/NcTextField'
 import SuggestField from './SuggestField.vue'
 import { createId } from './id.ts'
 import { getCookbookRecipe, hasCookbook, importRecipe, searchCookbook, toWebAddress } from './recipe.ts'
+import { MAX_SERVINGS, readServings, scaleIngredients } from './servings.ts'
 import { isInstalled } from './share.ts'
 import { dishHistory, findIdeas, findMatches, pickIdeas } from './suggestions.ts'
 import { addDays, formatDay, ingredientsToList, lastPosition } from './week.ts'
@@ -171,20 +229,50 @@ const MAX_INGREDIENTS = 4000
 const titleField = ref<InstanceType<typeof SuggestField>>()
 const title = ref(props.dish.title)
 const ingredients = ref(props.dish.ingredients)
+/** What the ingredients are for, 0 for unknown */
+const servings = ref(props.dish.servings ?? 0)
+/** The last scaling, knows the original of every line */
+const scaled = ref<ScaledLine[]>([])
 const url = ref(props.dish.url ?? '')
 const day = ref(props.dish.day)
 // Dragged, or changed on another device: show it, but keep what is being typed here
 watch(() => props.dish.title, (value, old) => title.value === old && (title.value = value))
-watch(() => props.dish.ingredients, (value, old) => ingredients.value === old && (ingredients.value = value))
+// Both or none, amounts with the number of somebody else would be wrong
+watch(() => [props.dish.ingredients, props.dish.servings ?? 0] as const, ([text, count], [oldText, oldCount]) => {
+	// Also runs when something else of the dish has changed, which must not forget the originals
+	if ((text !== oldText || count !== oldCount) && ingredients.value === oldText && servings.value === oldCount) {
+		setIngredients(text, count)
+	}
+})
+watch(ingredients, (text) => {
+	if (text.trim() === '') {
+		setIngredients(text, 0)
+	}
+})
 watch(() => props.dish.url ?? '', (value, old) => url.value === old && setUrl(value))
 watch(() => props.dish.day, (value, old) => day.value === old && (day.value = value))
 
 const history = computed(() => dishHistory(Object.values(props.store.allDishes.value), props.dish.id))
 const suggestions = computed(() => findMatches(history.value, title.value).map(({ key, latest }) => ({ key, name: latest.title })))
 /** Ingredients of an earlier dish or a recipe, waiting for an answer */
-const offered = ref('')
+const offered = ref<Pick<Dish, 'ingredients' | 'servings'>>()
 /** What came from an earlier dish or a recipe, not typed by hand */
 const filled = { title: props.shared ? props.dish.title : '', ingredients: '', url: '' }
+
+const asking = ref(false)
+const servingsField = ref<InstanceType<typeof NcTextField>>()
+const scalingNotes = computed(() => {
+	const shown = ingredients.value.split('\n')
+	// Lines changed by hand since then are no longer our business
+	const lines = scaled.value.filter(({ text, from }) => from !== servings.value && shown.includes(text))
+	const rounded = lines.filter(({ exact }) => exact)
+		.map(({ text, exact }) => t('mahlzeit', '{line} (exactly {amount})', { line: text.trim(), amount: exact! }, { escape: false }))
+	const unsure = lines.filter((line) => line.unsure).map(({ text }) => text.trim())
+	return [
+		rounded.length > 0 && t('mahlzeit', 'Rounded: {lines}', { lines: rounded.join(' · ') }, { escape: false }),
+		unsure.length > 0 && t('mahlzeit', 'Please check, not everything was adjusted: {lines}', { lines: unsure.join(' · ') }, { escape: false }),
+	].filter((text) => text !== false)
+})
 
 const cookbook = hasCookbook()
 /** Content of the field: the link, or words to search in the cookbook */
@@ -192,7 +280,7 @@ const link = ref(url.value)
 const found = ref<Awaited<ReturnType<typeof searchCookbook>>>([])
 const loading = ref(false)
 const failed = ref('')
-const servings = ref('')
+const recipeAmount = ref('')
 /** A shared link that waits for a tap */
 const importable = ref(false)
 const offline = computed(() => props.store.status.value === 'offline')
@@ -202,7 +290,7 @@ const note = computed(() => {
 	}
 	return failed.value
 		|| (offline.value && t('mahlzeit', 'Importing recipes needs a connection.'))
-		|| (servings.value && t('mahlzeit', 'Recipe amount: {servings}', { servings: servings.value }, { escape: false }))
+		|| (recipeAmount.value && t('mahlzeit', 'Recipe amount: {servings}', { servings: recipeAmount.value }, { escape: false }))
 		|| ''
 })
 /** Grows with every input, so a slow answer to an older one is ignored */
@@ -245,7 +333,7 @@ function save() {
 	const { id } = props.dish
 	// The store is ahead of the props until the next rendering
 	const saved = props.store.allDishes.value[id] ?? props.dish
-	const next = { title: title.value.trim() || saved.title, ingredients: ingredients.value.trim(), url: url.value }
+	const next = { title: title.value.trim() || saved.title, ingredients: ingredients.value.trim(), servings: servings.value, url: url.value }
 	if (!accepted || original.value || next.title === '') {
 		return
 	}
@@ -253,7 +341,13 @@ function save() {
 		props.store.change({ type: 'dish', id, fields: { ...next, day: day.value, position: lastPosition(props.store.dishes.value, day.value) } })
 		return
 	}
-	const fields = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== (saved[key as keyof typeof next] ?? '')))
+	const text = next.ingredients !== saved.ingredients || next.servings !== (saved.servings ?? 0)
+	const fields = {
+		...(next.title !== saved.title && { title: next.title }),
+		// Always together: the number says what the amounts are for
+		...(text && { ingredients: next.ingredients, servings: next.servings }),
+		...(next.url !== (saved.url ?? '') && { url: next.url }),
+	}
 	if (Object.keys(fields).length > 0) {
 		props.store.change({ type: 'dish', id, fields })
 	}
@@ -274,24 +368,63 @@ function reuse(latest: Dish) {
 		filled.url = latest.url ?? ''
 		setUrl(filled.url)
 	}
-	offerIngredients(latest.ingredients)
+	offerIngredients(latest.ingredients, latest.servings ?? 0)
 	save()
 }
 
 /** Fills in the ingredients, or asks first if there are some typed by hand */
-function offerIngredients(value: string) {
-	offered.value = ''
+function offerIngredients(value: string, count: number) {
+	offered.value = undefined
 	if (ingredients.value.trim() === '' || ingredients.value === filled.ingredients) {
-		ingredients.value = filled.ingredients = value
+		filled.ingredients = value
+		setIngredients(value, count)
 	} else if (value !== ingredients.value.trim()) {
-		offered.value = value
+		offered.value = { ingredients: value, servings: count }
+	} else if (servings.value === 0) {
+		servings.value = count
 	}
 }
 
 function replaceIngredients() {
-	ingredients.value = filled.ingredients = offered.value
-	offered.value = ''
+	const { ingredients: text, servings: count = 0 } = offered.value!
+	filled.ingredients = text
+	setIngredients(text, count)
+	offered.value = undefined
 	save()
+}
+
+function setIngredients(text: string, count: number) {
+	ingredients.value = text
+	servings.value = text.trim() === '' ? 0 : count
+	scaled.value = []
+}
+
+function scale(count: number) {
+	const lines = scaleIngredients(ingredients.value, servings.value, count, scaled.value, getLanguage().replace('_', '-'))
+	const text = lines.map((line) => line.text).join('\n')
+	// The server would cut the last line
+	if (text.length > MAX_INGREDIENTS) {
+		return
+	}
+	if (ingredients.value === filled.ingredients) {
+		filled.ingredients = text
+	}
+	setIngredients(text, count)
+	scaled.value = lines
+	save()
+}
+
+/** Only says what the text is for, the amounts stay */
+async function ask() {
+	asking.value = true
+	await nextTick()
+	servingsField.value?.focus()
+}
+
+function typeServings(value: string | number) {
+	const count = Number(value)
+	servings.value = Number.isInteger(count) && count > 0 && count <= MAX_SERVINGS ? count : 0
+	scaled.value = []
 }
 
 function setUrl(value: string) {
@@ -305,7 +438,7 @@ function stopRequests() {
 	clearTimeout(searchTimer)
 	found.value = []
 	loading.value = importable.value = false
-	failed.value = servings.value = ''
+	failed.value = recipeAmount.value = ''
 }
 
 function typeLink(text: string) {
@@ -351,11 +484,11 @@ async function importing(answer: Promise<Recipe>) {
 			return
 		}
 		setUrl(recipe.url)
-		servings.value = recipe.servings
+		recipeAmount.value = recipe.servings
 		if (title.value.trim() === '' || title.value === filled.title) {
 			title.value = filled.title = recipe.title.slice(0, 255)
 		}
-		offerIngredients(recipe.ingredients.join('\n').slice(0, MAX_INGREDIENTS))
+		offerIngredients(recipe.ingredients.join('\n').slice(0, MAX_INGREDIENTS), readServings(recipe.servings))
 		save()
 	} catch (error) {
 		if (current === request) {
@@ -472,6 +605,24 @@ onBeforeUnmount(() => {
 	display: flex;
 	gap: 8px;
 	margin-top: 8px;
+}
+
+.servings {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.servings output {
+	min-width: 6em;
+	text-align: center;
+}
+
+.servings__notes {
+	flex-basis: 100%;
+	color: var(--color-text-maxcontrast);
+	overflow-wrap: anywhere;
 }
 
 .recipe {

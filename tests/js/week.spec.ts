@@ -7,6 +7,7 @@ import type { Dish, Item } from '../../src/types.ts'
 
 import { describe, expect, it } from 'vitest'
 import { deriveId } from '../../src/id.ts'
+import { scaleIngredients } from '../../src/servings.ts'
 import { addDays, ingredientsToList, lastPosition, moveDish, nextFreeDay, toDay } from '../../src/week.ts'
 
 const dish = (id: string, position: number, day = '2027-01-01'): Dish => ({ id, day, position, title: id, ingredients: '', leftoversOf: '', deleted: false })
@@ -150,5 +151,17 @@ describe('ingredientsToList', () => {
 		const first = ingredientsToList(dish, [], categories)
 		const items = first.map(({ id, fields }, index) => listed({ ...fields as Partial<Item>, id, createdAt: index }))
 		expect(ingredientsToList(dish, items, categories)).toEqual(first.map(({ id }) => ({ type: 'item', id, fields: { done: false, deleted: false } })))
+	})
+
+	it('changes the amounts after scaling, also of ticked items', () => {
+		const dish = { id: 'd', ingredients: '500 g Hackfleisch\n3 Eier\nSalz' }
+		const first = ingredientsToList(dish, [], categories)
+		const items = first.map(({ id, fields }, index) => listed({ ...fields as Partial<Item>, id, createdAt: index, done: index === 0 }))
+		const text = scaleIngredients(dish.ingredients, 4, 2, [], 'de').map((line) => line.text).join('\n')
+		expect(ingredientsToList({ id: 'd', ingredients: text }, items, categories)).toEqual([
+			{ type: 'item', id: first[0]!.id, fields: { amount: '250 g', done: false, deleted: false } },
+			{ type: 'item', id: first[1]!.id, fields: { amount: '2', done: false, deleted: false } },
+			{ type: 'item', id: first[2]!.id, fields: { done: false, deleted: false } },
+		])
 	})
 })

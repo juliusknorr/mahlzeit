@@ -50,6 +50,11 @@ Do not claim a suite passes that could not run.
 - Any page can link to the app with these parameters. So a shared dish is saved only by a button, and the recipe loads by itself only in an installed app
 - The parameters leave the address at once. They come back only while the session has ended, for the way through the login
 
+## Servings
+- `src/servings.ts` is the only place that calculates with amounts, its rules are the tables at the top. A wrong amount is worse than none: if it is not certain what a number means, the line stays and is shown to be checked. New rules need lines in the table of `tests/js/servings.spec.ts`
+- There is no second set of amounts: the text is what goes on the list. Only the open sidebar remembers the original lines
+- Ingredients and servings are always sent together. The server takes ingredients without servings as "unknown", they come from an older version
+
 ## Rules
 - Texts go through `t()` or `$this->l->t()`. Add the German text to `l10n/de.json`, then `npm run l10n` (the other files in `l10n/` are generated). Avoid "du" and "Sie"
 - Starter category ids in `SyncService` and the words in `src/categories.ts` belong together
