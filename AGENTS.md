@@ -30,6 +30,11 @@ Do not claim a suite passes that could not run.
 - `src/drag.ts` lets Sortable move the elements, then puts them back before the data changes. Vue must not render the week in between (`held` in `WeekPlan.vue`)
 - Days are text like `2027-01-31`, always from the clock of the device, never through UTC
 
+## Calendar
+- `lib/Dav/` is a calendar plugin of the dav app (`sabre` in `appinfo/info.xml`), it builds the events from the dishes on every request. `OCP\Calendar\ICalendarProvider` has no ETag and no sync token, phones need both
+- The dav app asks for it in every request for calendars. Errors in `fetchAllForCalendarHome` are caught, otherwise nobody sees any calendar
+- The sync token has to change with everything that is in an event. Something new besides dishes belongs in `getSyncToken`, and two requests without a change have to give the same text
+
 ## How recipes are read
 - `lib/Service/RecipePage.php` loads pages strangers control. Keep the address protection of the Nextcloud client on, and the limits for size, time and redirects. Neither the client nor the log learns what went wrong in detail
 - `lib/Service/RecipeParser.php` reads only schema.org JSON-LD, it never guesses from the text

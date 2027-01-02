@@ -15,6 +15,9 @@
 	<licence>agpl</licence>
 	<author>Julius Knorr</author>
 	<namespace>Mahlzeit</namespace>
+	<types>
+		<dav/>
+	</types>
 	<category>organization</category>
 	<website>https://github.com/juliusknorr/mahlzeit</website>
 	<bugs>https://github.com/juliusknorr/mahlzeit/issues</bugs>
@@ -32,4 +35,9 @@
 			<order>80</order>
 		</navigation>
 	</navigations>
+	<sabre>
+		<calendar-plugins>
+			<plugin>OCA\Mahlzeit\Dav\CalendarPlugin</plugin>
+		</calendar-plugins>
+	</sabre>
 </info>

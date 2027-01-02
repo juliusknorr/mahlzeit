@@ -16,7 +16,7 @@ function usedTexts(): string[] {
 	return [
 		...[...frontend.matchAll(/\bt\('mahlzeit', '((?:[^'\\]|\\.)*)'/g)].map((match) => unquote(match[1]!)),
 		...[...frontend.matchAll(/\bn\('mahlzeit', '((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)'/g)].map((match) => `_${unquote(match[1]!)}_::_${unquote(match[2]!)}_`),
-		...[...['lib/Service/SyncService.php', 'lib/Notification/Notifier.php'].map(read).join('\n').matchAll(/l->t\('((?:[^'\\]|\\.)*)'/g)].map((match) => unquote(match[1]!)),
+		...[...['lib/Dav/Event.php', 'lib/Service/SyncService.php', 'lib/Notification/Notifier.php'].map(read).join('\n').matchAll(/l->t\('((?:[^'\\]|\\.)*)'/g)].map((match) => unquote(match[1]!)),
 	]
 }
 
@@ -26,7 +26,7 @@ describe('German translation', () => {
 	})
 
 	it('keeps the placeholders', () => {
-		const placeholders = (text: string) => (text.match(/\{\w+\}|%n/g) ?? []).sort()
+		const placeholders = (text: string) => (text.match(/\{\w+\}|%[ns]/g) ?? []).sort()
 		for (const [text, translation] of Object.entries(german)) {
 			const original = text.startsWith('_') ? text.slice(1, -1).split('_::_') : [text]
 			const translated = [translation].flat()

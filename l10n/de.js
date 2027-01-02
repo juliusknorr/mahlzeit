@@ -80,6 +80,7 @@ OC.L10N.register("mahlzeit", {
 	"List": "Liste",
 	"Today": "Heute",
 	"Leftovers": "Reste",
+	"Leftovers: %s": "Reste: %s",
 	"Add a dish on {day}": "Gericht hinzufügen am {day}",
 	"Show next week": "Nächste Woche anzeigen",
 	"New dish": "Neues Gericht",
