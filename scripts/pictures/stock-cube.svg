@@ -1,0 +1,27 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<g transform="translate(8 15) rotate(0) scale(1.12)">
+<path fill="#92421b" d="M0 0L28 0V22L13 28L0 22Z"/>
+<path fill="#c56b24" d="M0 0L13 6V28L0 22Z"/>
+<path fill="#f2a83c" d="M0 0L15-6L28 0L13 7Z"/>
+<circle fill="#ffce61" cx="6" cy="10" r="1"/>
+<circle fill="#ffce61" cx="10" cy="18" r="1"/>
+<circle fill="#ffce61" cx="19" cy="12" r="1"/>
+<circle fill="#ffce61" cx="15" cy="0" r="1.5"/>
+<circle fill="#ffce61" cx="24" cy="19" r="1"/>
+</g>
+<path fill="#ed9625" d="M2 23L23 38L42 26L37 46L21 53L6 45Z"/>
+<path fill="#ffce42" d="M2 23L23 38L21 53L6 45Z"/>
+<path fill="#ffe68b" d="M2 23L12 42L23 38L30 42L42 26L23 38Z"/>
+<g transform="translate(32 31) rotate(0) scale(1)">
+<path fill="#92421b" d="M0 0L28 0V22L13 28L0 22Z"/>
+<path fill="#c56b24" d="M0 0L13 6V28L0 22Z"/>
+<path fill="#f2a83c" d="M0 0L15-6L28 0L13 7Z"/>
+<circle fill="#ffce61" cx="6" cy="10" r="1"/>
+<circle fill="#ffce61" cx="10" cy="18" r="1"/>
+<circle fill="#ffce61" cx="19" cy="12" r="1"/>
+<circle fill="#ffce61" cx="15" cy="0" r="1.5"/>
+<circle fill="#ffce61" cx="24" cy="19" r="1"/>
+</g>
+</svg>

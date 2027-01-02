@@ -1,0 +1,50 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<g transform="translate(32 32) rotate(18) scale(1)">
+<g transform="translate(-32 -32) rotate(0) scale(1)">
+<ellipse fill="#301c42" cx="32" cy="34" rx="18" ry="23"/>
+<ellipse fill="#301c42" cx="25" cy="15" rx="7" ry="7"/>
+<ellipse fill="#65447f" cx="24" cy="14" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="22" cy="12" rx="2" ry="1.4" transform="rotate(-30 22 12)"/>
+<ellipse fill="#301c42" cx="36" cy="15" rx="7" ry="7"/>
+<ellipse fill="#49305e" cx="35" cy="14" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="33" cy="12" rx="2" ry="1.4" transform="rotate(-30 33 12)"/>
+<ellipse fill="#301c42" cx="19" cy="25" rx="7" ry="7"/>
+<ellipse fill="#65447f" cx="18" cy="24" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="16" cy="22" rx="2" ry="1.4" transform="rotate(-30 16 22)"/>
+<ellipse fill="#301c42" cx="31" cy="25" rx="7" ry="7"/>
+<ellipse fill="#65447f" cx="30" cy="24" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="28" cy="22" rx="2" ry="1.4" transform="rotate(-30 28 22)"/>
+<ellipse fill="#301c42" cx="43" cy="25" rx="7" ry="7"/>
+<ellipse fill="#49305e" cx="42" cy="24" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="40" cy="22" rx="2" ry="1.4" transform="rotate(-30 40 22)"/>
+<ellipse fill="#301c42" cx="18" cy="36" rx="7" ry="7"/>
+<ellipse fill="#65447f" cx="17" cy="35" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="15" cy="33" rx="2" ry="1.4" transform="rotate(-30 15 33)"/>
+<ellipse fill="#301c42" cx="30" cy="36" rx="7" ry="7"/>
+<ellipse fill="#65447f" cx="29" cy="35" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="27" cy="33" rx="2" ry="1.4" transform="rotate(-30 27 33)"/>
+<ellipse fill="#301c42" cx="42" cy="36" rx="7" ry="7"/>
+<ellipse fill="#49305e" cx="41" cy="35" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="39" cy="33" rx="2" ry="1.4" transform="rotate(-30 39 33)"/>
+<ellipse fill="#301c42" cx="20" cy="47" rx="7" ry="7"/>
+<ellipse fill="#49305e" cx="19" cy="46" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="17" cy="44" rx="2" ry="1.4" transform="rotate(-30 17 44)"/>
+<ellipse fill="#301c42" cx="32" cy="47" rx="7" ry="7"/>
+<ellipse fill="#49305e" cx="31" cy="46" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="29" cy="44" rx="2" ry="1.4" transform="rotate(-30 29 44)"/>
+<ellipse fill="#301c42" cx="44" cy="47" rx="7" ry="7"/>
+<ellipse fill="#49305e" cx="43" cy="46" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="41" cy="44" rx="2" ry="1.4" transform="rotate(-30 41 44)"/>
+<ellipse fill="#301c42" cx="26" cy="55" rx="7" ry="7"/>
+<ellipse fill="#49305e" cx="25" cy="54" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="23" cy="52" rx="2" ry="1.4" transform="rotate(-30 23 52)"/>
+<ellipse fill="#301c42" cx="38" cy="55" rx="7" ry="7"/>
+<ellipse fill="#49305e" cx="37" cy="54" rx="6" ry="6"/>
+<ellipse fill="#ab85ba" cx="35" cy="52" rx="2" ry="1.4" transform="rotate(-30 35 52)"/>
+<path fill="#457831" d="M30 14L32 2L36 3L34 14L49 10L39 19L30 15L15 18Q20 9 30 14"/>
+</g>
+<path fill="#98c357" d="M-2-20Q-11-28-20-23L-6-15L1-18L11-11Q10-20-2-20"/>
+</g>
+</svg>

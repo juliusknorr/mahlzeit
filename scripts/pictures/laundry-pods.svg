@@ -1,0 +1,22 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<g transform="rotate(-14 23 23)">
+<rect fill="#a9cade" x="5" y="5" width="37" height="36" rx="8"/>
+<rect fill="#e2f5fc" x="6" y="5" width="35" height="33" rx="8"/>
+<rect fill="#2858b4" x="9" y="8" width="29" height="28" rx="10"/>
+<path fill="#22cfbc" d="M9 26V18Q9 8 19 8H28Q38 8 38 18Q28 13 24 23Q19 33 9 26"/>
+<ellipse fill="#fff" cx="17" cy="13" rx="5" ry="2"/>
+<ellipse fill="#8de5ff" cx="30" cy="30" rx="4" ry="2"/>
+</g>
+<g transform="rotate(14 41 41)">
+<rect fill="#a5c5d8" x="22" y="22" width="38" height="37" rx="8"/>
+<rect fill="#edfaff" x="23" y="22" width="36" height="34" rx="8"/>
+<rect fill="#1666ba" x="26" y="25" width="31" height="29" rx="10"/>
+<path fill="#16baa5" d="M26 44V35Q26 25 36 25H47Q57 25 57 35Q45 30 41 41Q36 51 26 44"/>
+<path fill="#65ecd0" d="M27 39Q25 23 44 26Q34 31 33 39Q30 44 27 39"/>
+<ellipse fill="#fff" cx="34" cy="30" rx="5" ry="2"/>
+<ellipse fill="#7ad8ff" cx="49" cy="48" rx="5" ry="2"/>
+<circle fill="#fff" cx="53" cy="41" r="1.5"/>
+</g>
+</svg>

@@ -1,0 +1,21 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path fill="#9c5935" d="M11 5H48L46 13L52 22V57H5V22L13 13Z"/>
+<path fill="#d69353" d="M11 5H43L39 14L43 22V56H5V22L13 13Z"/>
+<rect fill="#f0bd7b" x="9" y="4" width="41" height="6" rx="2"/>
+<path fill="#f9b876" d="M6 22L14 14H39L35 22Z"/>
+<ellipse fill="#ffefc3" cx="24" cy="36" rx="13" ry="13"/>
+<g transform="translate(24 36) rotate(35)"><ellipse fill="#49303a" cx="0" cy="0" rx="6" ry="9"/>
+<ellipse fill="#8e5135" cx="-1" cy="-1" rx="5" ry="8"/>
+<path fill="#49303a" d="M0-9Q-4-5-1 1L0 8Q3 4 1-1L0-9"/>
+</g><g transform="translate(43 51) rotate(60)"><ellipse fill="#49303a" cx="0" cy="0" rx="6" ry="9"/>
+<ellipse fill="#8e5135" cx="-1" cy="-1" rx="5" ry="8"/>
+<path fill="#49303a" d="M0-9Q-4-5-1 1L0 8Q3 4 1-1L0-9"/>
+</g><g transform="translate(54 44) rotate(17)"><ellipse fill="#49303a" cx="0" cy="0" rx="6" ry="9"/>
+<ellipse fill="#8e5135" cx="-1" cy="-1" rx="5" ry="8"/>
+<path fill="#49303a" d="M0-9Q-4-5-1 1L0 8Q3 4 1-1L0-9"/>
+</g><g transform="translate(53 56) rotate(81)"><ellipse fill="#49303a" cx="0" cy="0" rx="6" ry="9"/>
+<ellipse fill="#8e5135" cx="-1" cy="-1" rx="5" ry="8"/>
+<path fill="#49303a" d="M0-9Q-4-5-1 1L0 8Q3 4 1-1L0-9"/>
+</g></svg>

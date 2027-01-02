@@ -1,0 +1,20 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect fill="#507322" x="10" y="16" width="44" height="44" rx="10"/>
+<rect fill="#79a733" x="10" y="16" width="37" height="42" rx="10"/>
+<rect fill="#507322" x="14" y="11" width="36" height="9" rx="2"/>
+<rect fill="#ffefc3" x="10" y="26" width="44" height="25" rx="2"/>
+<rect fill="#dbcf93" x="47" y="26" width="7" height="25" rx="2"/>
+<rect opacity=".4" fill="#fff" x="15" y="21" width="4" height="26" rx="2"/>
+<path fill="#30804a" d="M22 49Q12 26 46 23Q50 47 22 49"/>
+<path fill="#87c843" d="M22 49Q12 26 46 23L32 36L25 33L29 39Z"/>
+<path fill="#ffefc3" d="M16 51L42 28L20 53"/>
+<rect fill="#215535" x="10" y="8" width="44" height="11" rx="2"/>
+<rect fill="#30804a" x="10" y="8" width="40" height="10" rx="2"/>
+<rect opacity=".4" fill="#fff" x="12" y="9" width="2" height="8" rx="1"/>
+<ellipse fill="#cad95b" cx="17" cy="24" rx="1.5" ry="1.5"/>
+<ellipse fill="#cad95b" cx="24" cy="22" rx="1.5" ry="1.5"/>
+<ellipse fill="#cad95b" cx="37" cy="55" rx="1.5" ry="1.5"/>
+<ellipse fill="#cad95b" cx="45" cy="54" rx="1.5" ry="1.5"/>
+<ellipse fill="#cad95b" cx="27" cy="56" rx="1.5" ry="1.5"/></svg>

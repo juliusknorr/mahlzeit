@@ -1,0 +1,7 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path fill="#e5ab49" d="M22 11A20 21 0 1 0 22 53H60V37H44Q50 11 22 11M22 20A11 12 0 1 1 22 44A11 12 0 1 1 22 20"/>
+<path fill="#ffe19c" d="M22 11H30Q51 11 51 37H60V48H36Q56 17 22 11"/>
+<path fill="#fff0be" d="M23 11A20 21 0 1 0 23 53A20 21 0 1 0 23 11M23 17A14 15 0 1 1 23 47A14 15 0 1 1 23 17"/>
+<path fill="#ad7957" d="M23 17A14 15 0 1 0 23 47A14 15 0 1 0 23 17M23 21A10 11 0 1 1 23 43A10 11 0 1 1 23 21"/></svg>

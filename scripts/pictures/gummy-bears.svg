@@ -1,0 +1,82 @@
+<!-- SPDX-FileCopyrightText: 2027 Julius Knorr -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<g transform="translate(17 26) rotate(-18) scale(1)">
+<circle fill="#bd293b" cx="-6" cy="-15" r="4"/>
+<circle fill="#bd293b" cx="6" cy="-15" r="4"/>
+<circle fill="#bd293b" cx="0" cy="-9" r="10"/>
+<circle fill="#bd293b" cx="-7" cy="3" r="5"/>
+<circle fill="#bd293b" cx="7" cy="3" r="5"/>
+<circle fill="#bd293b" cx="0" cy="7" r="10"/>
+<circle fill="#bd293b" cx="-5" cy="15" r="6"/>
+<circle fill="#bd293b" cx="5" cy="15" r="6"/>
+<circle fill="#f44342" cx="-6" cy="-16" r="3"/>
+<circle fill="#f44342" cx="6" cy="-16" r="3"/>
+<circle fill="#f44342" cx="-1" cy="-10" r="9"/>
+<circle fill="#f44342" cx="-8" cy="2" r="4"/>
+<circle fill="#f44342" cx="7" cy="2" r="4"/>
+<circle fill="#f44342" cx="-1" cy="6" r="8"/>
+<circle fill="#f44342" cx="-6" cy="14" r="5"/>
+<circle fill="#f44342" cx="5" cy="14" r="5"/>
+<circle fill="#ff8c77" cx="-5" cy="-15" r="2"/>
+<circle fill="#ff8c77" cx="-2" cy="5" r="4"/>
+<circle fill="#ff8c77" cx="-6" cy="13" r="3"/>
+<circle fill="#ff8c77" cx="5" cy="13" r="3"/>
+<ellipse fill="#ff8c77" cx="0" cy="-6" rx="4" ry="3"/>
+<circle fill="#bd293b" cx="-4" cy="-10" r="1.5"/>
+<circle fill="#bd293b" cx="4" cy="-10" r="1.5"/>
+<circle fill="#bd293b" cx="0" cy="-7" r="1.5"/>
+</g>
+<g transform="translate(47 26) rotate(18) scale(1)">
+<circle fill="#378735" cx="-6" cy="-15" r="4"/>
+<circle fill="#378735" cx="6" cy="-15" r="4"/>
+<circle fill="#378735" cx="0" cy="-9" r="10"/>
+<circle fill="#378735" cx="-7" cy="3" r="5"/>
+<circle fill="#378735" cx="7" cy="3" r="5"/>
+<circle fill="#378735" cx="0" cy="7" r="10"/>
+<circle fill="#378735" cx="-5" cy="15" r="6"/>
+<circle fill="#378735" cx="5" cy="15" r="6"/>
+<circle fill="#7cc638" cx="-6" cy="-16" r="3"/>
+<circle fill="#7cc638" cx="6" cy="-16" r="3"/>
+<circle fill="#7cc638" cx="-1" cy="-10" r="9"/>
+<circle fill="#7cc638" cx="-8" cy="2" r="4"/>
+<circle fill="#7cc638" cx="7" cy="2" r="4"/>
+<circle fill="#7cc638" cx="-1" cy="6" r="8"/>
+<circle fill="#7cc638" cx="-6" cy="14" r="5"/>
+<circle fill="#7cc638" cx="5" cy="14" r="5"/>
+<circle fill="#b4e65e" cx="-5" cy="-15" r="2"/>
+<circle fill="#b4e65e" cx="-2" cy="5" r="4"/>
+<circle fill="#b4e65e" cx="-6" cy="13" r="3"/>
+<circle fill="#b4e65e" cx="5" cy="13" r="3"/>
+<ellipse fill="#b4e65e" cx="0" cy="-6" rx="4" ry="3"/>
+<circle fill="#378735" cx="-4" cy="-10" r="1.5"/>
+<circle fill="#378735" cx="4" cy="-10" r="1.5"/>
+<circle fill="#378735" cx="0" cy="-7" r="1.5"/>
+</g>
+<g transform="translate(32 40) rotate(0) scale(1)">
+<circle fill="#e78a0e" cx="-6" cy="-15" r="4"/>
+<circle fill="#e78a0e" cx="6" cy="-15" r="4"/>
+<circle fill="#e78a0e" cx="0" cy="-9" r="10"/>
+<circle fill="#e78a0e" cx="-7" cy="3" r="5"/>
+<circle fill="#e78a0e" cx="7" cy="3" r="5"/>
+<circle fill="#e78a0e" cx="0" cy="7" r="10"/>
+<circle fill="#e78a0e" cx="-5" cy="15" r="6"/>
+<circle fill="#e78a0e" cx="5" cy="15" r="6"/>
+<circle fill="#ffbf17" cx="-6" cy="-16" r="3"/>
+<circle fill="#ffbf17" cx="6" cy="-16" r="3"/>
+<circle fill="#ffbf17" cx="-1" cy="-10" r="9"/>
+<circle fill="#ffbf17" cx="-8" cy="2" r="4"/>
+<circle fill="#ffbf17" cx="7" cy="2" r="4"/>
+<circle fill="#ffbf17" cx="-1" cy="6" r="8"/>
+<circle fill="#ffbf17" cx="-6" cy="14" r="5"/>
+<circle fill="#ffbf17" cx="5" cy="14" r="5"/>
+<circle fill="#ffdf60" cx="-5" cy="-15" r="2"/>
+<circle fill="#ffdf60" cx="-2" cy="5" r="4"/>
+<circle fill="#ffdf60" cx="-6" cy="13" r="3"/>
+<circle fill="#ffdf60" cx="5" cy="13" r="3"/>
+<ellipse fill="#ffdf60" cx="0" cy="-6" rx="4" ry="3"/>
+<circle fill="#e78a0e" cx="-4" cy="-10" r="1.5"/>
+<circle fill="#e78a0e" cx="4" cy="-10" r="1.5"/>
+<circle fill="#e78a0e" cx="0" cy="-7" r="1.5"/>
+</g>
+</svg>
