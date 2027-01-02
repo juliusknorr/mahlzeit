@@ -23,15 +23,20 @@ use OCP\IL10N;
  * @psalm-type MahlzeitItem = array{id: string, name: string, amount: string, categoryId: string, dishId: string, picture: string, done: bool, createdAt: int, deleted: bool}
  * @psalm-type MahlzeitCategory = array{id: string, name: string, position: float, deleted: bool}
  * @psalm-type MahlzeitDish = array{id: string, day: string, position: float, title: string, ingredients: string, url: string, leftoversOf: string, deleted: bool}
- * @psalm-type MahlzeitSync = array{household: string, revision: int, reset: bool, items: list<MahlzeitItem>, categories: list<MahlzeitCategory>, dishes: list<MahlzeitDish>}
+ * @psalm-type MahlzeitShop = array{id: string, name: string, order: list<string>, off: list<string>, deleted: bool}
+ * @psalm-type MahlzeitSync = array{household: string, revision: int, reset: bool, items: list<MahlzeitItem>, categories: list<MahlzeitCategory>, dishes: list<MahlzeitDish>, shops: list<MahlzeitShop>}
  */
 class SyncService {
 	use TTransactional;
 
-	private const array TABLES = ['item' => 'mahlzeit_items', 'category' => 'mahlzeit_categories', 'dish' => 'mahlzeit_dishes'];
+	private const array TABLES = ['item' => 'mahlzeit_items', 'category' => 'mahlzeit_categories', 'dish' => 'mahlzeit_dishes', 'shop' => 'mahlzeit_shops'];
+	private const string ID = '/^[A-Za-z0-9-]{1,36}$/D';
 
 	/** Also in src/DishSidebar.vue */
 	private const int MAX_INGREDIENTS = 4000;
+
+	/** Per shop, further ones are shown at the end */
+	private const int MAX_CATEGORIES = 200;
 
 	public function __construct(
 		private HouseholdRepository $repository,
@@ -52,7 +57,7 @@ class SyncService {
 		$id = $this->getHousehold($userId);
 		if ($household !== null && $household !== (string)$id) {
 			// The device does not know yet that this account has joined or left a household. Items and
-			// dishes keep their ids when somebody joins, so they still fit. Categories belong to the household.
+			// dishes keep their ids when somebody joins, so they still fit. Categories and shops belong to the household.
 			$since = 0;
 			$changes = array_filter($changes, static fn (mixed $change): bool => is_array($change) && in_array($change['type'] ?? null, ['item', 'dish'], true));
 		}
@@ -78,6 +83,7 @@ class SyncService {
 			'items' => array_map($this->formatItem(...), $this->repository->findNewer('mahlzeit_items', $id, $since)),
 			'categories' => array_map($this->formatCategory(...), $this->repository->findNewer('mahlzeit_categories', $id, $since)),
 			'dishes' => array_map($this->formatDish(...), $this->repository->findNewer('mahlzeit_dishes', $id, $since)),
+			'shops' => array_map($this->formatShop(...), $this->repository->findNewer('mahlzeit_shops', $id, $since)),
 		];
 	}
 
@@ -176,7 +182,7 @@ class SyncService {
 	private function apply(int $household, int $revision, mixed $change): void {
 		if (!is_array($change)
 			|| !is_string($change['type'] ?? null) || !isset(self::TABLES[$change['type']])
-			|| !is_string($change['id'] ?? null) || preg_match('/^[A-Za-z0-9-]{1,36}$/D', $change['id']) !== 1
+			|| !is_string($change['id'] ?? null) || preg_match(self::ID, $change['id']) !== 1
 			|| !is_array($change['fields'] ?? null)) {
 			return;
 		}
@@ -186,6 +192,7 @@ class SyncService {
 			'mahlzeit_items' => $this->itemValues($fields),
 			'mahlzeit_categories' => $this->categoryValues($fields),
 			'mahlzeit_dishes' => $this->dishValues($fields),
+			'mahlzeit_shops' => $this->shopValues($fields),
 		};
 		if (is_bool($fields['deleted'] ?? null)) {
 			$values['deleted_at'] = $fields['deleted'] ? $this->time->getTime() : null;
@@ -282,6 +289,23 @@ class SyncService {
 		return $values;
 	}
 
+	/**
+	 * Each list is saved as a whole, the last one wins. Merging the moves of two people would give an order
+	 * nobody wanted.
+	 *
+	 * @return array<string, string|bool|float|int|null>
+	 */
+	private function shopValues(array $fields): array {
+		$values = $this->name($fields, 64);
+		foreach (['order' => 'category_order', 'off' => 'categories_off'] as $field => $column) {
+			if (is_array($fields[$field] ?? null)) {
+				$ids = array_filter($fields[$field], static fn (mixed $id): bool => is_string($id) && preg_match(self::ID, $id) === 1);
+				$values[$column] = implode(',', array_slice(array_unique($ids), 0, self::MAX_CATEGORIES));
+			}
+		}
+		return $values;
+	}
+
 	/** @return array<string, float> */
 	private function position(array $fields): array {
 		$position = $fields['position'] ?? null;
@@ -330,6 +354,18 @@ class SyncService {
 			'ingredients' => (string)$row['ingredients'],
 			'url' => (string)$row['url'],
 			'leftoversOf' => (string)$row['leftovers_of'],
+			'deleted' => $row['deleted_at'] !== null,
+		];
+	}
+
+	/** @return MahlzeitShop */
+	private function formatShop(array $row): array {
+		$ids = static fn (mixed $text): array => (string)$text === '' ? [] : explode(',', (string)$text);
+		return [
+			'id' => (string)$row['id'],
+			'name' => (string)$row['name'],
+			'order' => $ids($row['category_order']),
+			'off' => $ids($row['categories_off']),
 			'deleted' => $row['deleted_at'] !== null,
 		];
 	}

@@ -26,6 +26,7 @@
 					<ShoppingList
 						class="pane pane--list"
 						:store="store"
+						:shops="shops"
 						:shared="household.state.value.members.length > 1"
 						@open="selected = $event" />
 				</div>
@@ -56,7 +57,11 @@
 			:item="selectedItem"
 			@close="selected = ''" />
 		<ShareSidebar v-else-if="selected === 'share'" :household="household" @close="selected = ''" />
-		<OrderSidebar v-else-if="selected === 'order'" :store="store" @close="selected = ''" />
+		<OrderSidebar
+			v-else-if="selected === 'order'"
+			:store="store"
+			:shops="shops"
+			@close="selected = ''" />
 	</NcContent>
 </template>
 
@@ -77,6 +82,7 @@ import ShareSidebar from './ShareSidebar.vue'
 import ShoppingList from './ShoppingList.vue'
 import WeekPlan from './WeekPlan.vue'
 import { createId } from './id.ts'
+import { useShops } from './shops.ts'
 import { useChoice } from './view.ts'
 import { addDays, toDay } from './week.ts'
 
@@ -84,6 +90,8 @@ const props = defineProps<{ store: Store, household: HouseholdStore }>()
 
 /** Only matters on narrow screens, wide ones show both */
 const tab = useChoice('tab', ['week', 'list'])
+/** The list and the sidebar for the order show the same shop */
+const shops = useShops(props.store)
 /** Number of days to show */
 const days = ref(7)
 /** Id of the open dish or item, "order" or "share" */

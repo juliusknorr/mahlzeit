@@ -26,6 +26,11 @@ Do not claim a suite passes that could not run.
 - Items made from ingredients have an id derived from dish and text (`deriveId` in `src/id.ts`), so adding them twice gives one set. Never change how it is made
 - A new type needs its own list in the answer. `upgradeBase` in `src/db.ts` fetches everything again when the version before has skipped it
 
+## Shops
+- One list for all shops, a shop is only an order of the categories (`src/shops.ts`). With fewer than two shops nothing of it shows
+- The shop `first` uses the positions of the categories, so versions without shops keep working. Its own `order` is never read
+- `order` and `off` of a shop are saved as a whole, the last one wins. Merging the moves of two people would give an order nobody wanted
+
 ## Week plan
 - `src/drag.ts` lets Sortable move the elements, then puts them back before the data changes. Vue must not render the week in between (`held` in `WeekPlan.vue`)
 - Days are text like `2027-01-31`, always from the clock of the device, never through UTC
