@@ -77,14 +77,14 @@ test('adds, finds, plans and removes dishes without a connection', async ({ page
 	await sidebar(page).getByRole('button', { name: 'Close' }).click()
 	await expect(entries(page)).toHaveCount(2)
 
-	await page.getByLabel('Search dishes').fill('soup')
+	await page.getByLabel('Search or add').fill('soup')
 	await expect(entries(page)).toHaveCount(1)
 	await page.getByRole('button', { name: 'Plan Leek soup' }).click()
 	// Planned for the next free day, and open there
 	await expect(button(page, 'Remove dish')).toBeVisible()
 	await expect(ingredients(page)).toHaveValue('2 leeks')
 	await button(page, 'Done').click()
-	await page.getByLabel('Search dishes').fill('')
+	await page.getByLabel('Search or add').fill('')
 
 	await entry(page, 'Risotto').click()
 	await sidebar(page).getByLabel('Plan for').selectOption({ index: 2 })
@@ -136,4 +136,39 @@ test('is a tab of its own on a phone', async ({ page }) => {
 	await expect(entries(page)).toHaveCount(1)
 	await tab('List').click()
 	await expect(entries(page)).toHaveCount(0)
+})
+
+test('adds what was searched for, with a preview', async ({ page }) => {
+	const preview = page.getByRole('button', { name: 'Add as a new dish' })
+	const search = page.getByLabel('Search or add')
+	await signIn(page, 'ben')
+	await planDish(page, 0, 'Pizza Margherita')
+	await openDishes(page)
+	await expect(preview).toHaveCount(0)
+
+	await search.fill(' Pizza ')
+	await expect(entries(page)).toHaveCount(1)
+	await expect(preview).toContainText('Pizza')
+	await expect(preview.locator('.picture')).toBeVisible()
+	await preview.click()
+	await expect(entries(page)).toHaveCount(2)
+	await expect(entry(page, 'Not planned yet')).toContainText('Pizza')
+	await expect(preview).toHaveCount(0)
+	await expect(sidebar(page)).toHaveCount(0)
+	await search.fill('pizza margherita')
+	await expect(preview).toHaveCount(0)
+
+	// With the keyboard the focus goes back to the field
+	await search.fill('Lasagne')
+	await expect(entries(page)).toHaveCount(0)
+	await preview.press('Enter')
+	await expect(entries(page)).toHaveText([/Lasagne/])
+	await expect(search).toBeFocused()
+
+	// One that was removed comes back, once
+	await entry(page, 'Lasagne').click()
+	await button(page, 'Remove from dishes').click()
+	await button(page, 'Remove').click()
+	await preview.click()
+	await expect(entries(page)).toHaveText([/Lasagne/])
 })

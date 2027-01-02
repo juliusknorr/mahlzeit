@@ -14,7 +14,12 @@
 			</NcButton>
 		</div>
 		<div class="tools">
-			<NcTextField v-model="search" type="search" :label="t('mahlzeit', 'Search dishes')" />
+			<NcTextField
+				ref="field"
+				v-model="search"
+				type="search"
+				:label="t('mahlzeit', 'Search or add')"
+				maxlength="255" />
 			<NcButton @click="emit('create')">
 				{{ t('mahlzeit', 'New dish') }}
 			</NcButton>
@@ -39,8 +44,20 @@
 				</NcButton>
 			</li>
 		</ul>
-		<p v-else class="empty">
-			{{ search.trim() ? t('mahlzeit', 'No dish found.') : t('mahlzeit', 'Dishes you plan are collected here.') }}
+		<button
+			v-if="newTitle"
+			type="button"
+			class="entry entry--new"
+			@click="add">
+			<span class="entry__picture"><DishPicture :title="newTitle" /></span>
+			<span class="entry__text">
+				{{ newTitle }}
+				<small>{{ t('mahlzeit', 'Add as a new dish') }}</small>
+			</span>
+			<NcIconSvgWrapper class="entry__add" :path="mdiPlus" />
+		</button>
+		<p v-else-if="shown.length === 0" class="empty">
+			{{ t('mahlzeit', 'Dishes you plan are collected here.') }}
 		</p>
 	</div>
 </template>
@@ -51,12 +68,12 @@ import type { Dish } from './types.ts'
 
 import { mdiCalendarWeek, mdiPlus } from '@mdi/js'
 import { getLanguage, n, t } from '@nextcloud/l10n'
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import DishPicture from './DishPicture.vue'
-import { dishUses } from './suggestions.ts'
+import { collectDish, dishUses } from './suggestions.ts'
 import { formatDay } from './week.ts'
 
 const props = defineProps<{ store: Store, today: string }>()
@@ -73,7 +90,23 @@ const shown = computed(() => {
 	const words = search.value.toLowerCase().split(/\s+/)
 	return sorted.value.filter(({ title }) => words.every((word) => title.toLowerCase().includes(word)))
 })
+/** What was typed, unless there is a dish with exactly this title */
+const newTitle = computed(() => {
+	const title = search.value.trim()
+	return sorted.value.some((dish) => dish.title.toLowerCase() === title.toLowerCase()) ? '' : title
+})
+const field = useTemplateRef('field')
 const uses = computed(() => dishUses(props.store.dishes.value, props.today))
+
+/** The search stays, so the new dish is there to open or to plan */
+function add(event: MouseEvent) {
+	const dish = { id: '', day: props.today, position: 0, title: newTitle.value, ingredients: '', leftoversOf: '', deleted: false }
+	props.store.change(...collectDish(props.store.allDishes.value, dish, true))
+	// The button goes away. With a keyboard (no clicks counted) continue in the field
+	if (event.detail === 0) {
+		field.value?.focus()
+	}
+}
 
 function describe({ title }: Dish): string {
 	const { count = 0, last, next } = uses.value.get(title.toLowerCase()) ?? {}
@@ -142,6 +175,17 @@ li {
 
 .entry.entry:hover {
 	background: var(--color-background-hover);
+}
+
+.entry--new.entry--new {
+	width: 100%;
+	margin-top: 8px;
+	border: 2px dashed var(--color-border-dark);
+	border-radius: var(--border-radius-element);
+}
+
+.entry__add {
+	margin-inline-start: auto;
 }
 
 .entry > * {
